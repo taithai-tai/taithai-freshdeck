@@ -7,15 +7,18 @@
 | Kit | Included apps |
 | --- | --- |
 | Essentials | Firefox, 7-Zip, VLC |
-| Study / Work | Essentials, LibreOffice, PowerToys |
-| Gaming | 7-Zip, Discord, Steam, OBS Studio |
-| Developer | Firefox, 7-Zip, PowerToys, VS Code, Git |
+| Study / Work | LibreOffice, PowerToys |
+| Gaming | Steam, Discord |
+| Developer | VS Code, Git |
 
-Chrome and Spotify are also available. Selecting a kit replaces the selection. Click tiles to customize it. WinGet skips upgrades. Review installer prompts and licenses for each app. Third-party downloads require internet. Windows 10/11 with current App Installer and .NET Framework 4.8 recommended. This preview has no Authenticode certificate. If Windows blocks it, respect that policy.
+Chrome and Spotify are also available. Kits add to your selection without duplicates. Review and uncheck items before installing. Click tiles to customize it. WinGet skips upgrades. Review installer prompts and licenses for each app. Third-party downloads require internet. Windows 10/11 with current App Installer and .NET Framework 4.8 recommended. This preview has no Authenticode certificate. If Windows blocks it, respect that policy.
 
 ![FreshDeck by taithai.app](preview/2.png)
 
 [Thai interface](preview/3.png) · [Remote help](preview/5.png)
+
+## Themes and Windows icons
+Choose Ocean, Dusk or Graphite in Themes. Icons lets you show or hide desktop icons without deleting files, change a local .lnk icon, restore its saved original by path, or open Windows desktop icon settings. Keep your icon file in place. Explorer compatibility varies. Use desktop View > Show desktop icons as a fallback. App logos identify their respective products. See [icon sources](icons/sources.txt) in catalog order. Dashboard Icons by homarr-labs, VideoLAN, OBS and Microsoft.
 
 ## Liquid Glass and remote help
 The new glass-style interface uses a painted backdrop. Remote help opens Microsoft Quick Assist on request. Use it with a trusted helper only. Screen sharing and control are approved inside Quick Assist. Local checks run offline. No automatic AI connection.
@@ -36,6 +39,7 @@ For releases increase AssemblyVersion and the display version, run ./build.ps1 -
 ## คู่มือภาษาไทย
 
 เปิด FreshDeck.exe เลือกไทย เลือกชุดแอป ปรับรายการแล้วกดติดตั้ง ตรวจชื่อโปรแกรมและคำขอสิทธิ์ก่อนยืนยัน ต้องใช้ WinGet และอินเทอร์เน็ต หาก Windows บล็อกไฟล์ให้ปฏิบัติตามนโยบายของเครื่อง โปรแกรมไม่เปลี่ยนสิทธิ์ Windows เปิดการอัปเดตตอนเข้าสู่ระบบได้ตามต้องการ ปิดตัวเลือกนี้ก่อนย้ายหรือลบไฟล์
+
 
 
 
