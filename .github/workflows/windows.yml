@@ -1,7 +1,7 @@
 name: Windows checks
 on: [push, workflow_dispatch]
 permissions:
-  contents: read
+  contents: write
 jobs:
   smoke:
     runs-on: windows-latest
@@ -17,3 +17,17 @@ jobs:
           ./verify.ps1
           $p = Start-Process ./FreshDeck.exe -ArgumentList '--test' -PassThru -Wait
           if ($p.ExitCode -ne 0) { throw "Smoke test failed ($($p.ExitCode))" }
+
+      - name: Render bilingual Windows tour
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          $p = Start-Process ./FreshDeck.exe -ArgumentList '--tour' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Tour failed ($($p.ExitCode))" }
+          git add -- preview/*.png
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 1) {
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Render FreshDeck Windows tour" -m "Co-authored-by: OpenBot <335604065+openbotgit[bot]@users.noreply.github.com>"
+            git push origin HEAD:main
+          }
+          exit 0

@@ -1,4 +1,4 @@
-# FreshDeck by taithai
+# FreshDeck by taithai.app
 
 **One download to set up a new Windows PC.** Pick a starter kit, add or remove apps and start a single WinGet queue. English by default • ภาษาไทยในตัว
 
@@ -12,6 +12,9 @@
 | Developer | Firefox, 7-Zip, PowerToys, VS Code, Git |
 
 Chrome and Spotify are also available. Selecting a kit replaces the selection. Click tiles to customize it. WinGet skips upgrades. Review installer prompts and licenses for each app. Third-party downloads require internet. Windows 10/11 with current App Installer and .NET Framework 4.8 recommended. This preview has no Authenticode certificate. If Windows blocks it, respect that policy.
+
+## Liquid Glass and remote help
+The new glass-style interface uses a painted backdrop. Remote help opens Microsoft Quick Assist on request. Use it with a trusted helper only. Screen sharing and control are approved inside Quick Assist. Local checks run offline. No automatic AI connection.
 
 ## Desktop Studio
 Preview Jade, Peach or Indigo and apply a 4K wallpaper, choose your own image, or open Windows settings for themes, colors, taskbar and lock screen. Windows may restrict some options.
@@ -29,4 +32,5 @@ For releases increase AssemblyVersion and the display version, run ./build.ps1 -
 ## คู่มือภาษาไทย
 
 เปิด FreshDeck.exe เลือกไทย เลือกชุดแอป ปรับรายการแล้วกดติดตั้ง ตรวจชื่อโปรแกรมและคำขอสิทธิ์ก่อนยืนยัน ต้องใช้ WinGet และอินเทอร์เน็ต หาก Windows บล็อกไฟล์ให้ปฏิบัติตามนโยบายของเครื่อง โปรแกรมไม่เปลี่ยนสิทธิ์ Windows เปิดการอัปเดตตอนเข้าสู่ระบบได้ตามต้องการ ปิดตัวเลือกนี้ก่อนย้ายหรือลบไฟล์
+
 
