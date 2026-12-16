@@ -1,2 +1,28 @@
-# taithai-freshdeck
-FreshDeck by taithai • Set up a new Windows PC in one WinGet queue. English + ไทย • https://taithai.app/freshdeck/
+# FreshDeck by taithai
+
+**One download to set up a new Windows PC.** Pick a starter kit, add or remove apps and start a single WinGet queue. English by default • ภาษาไทยในตัว
+
+[Download preview](https://taithai.app/freshdeck/) · [taithai.app](https://taithai.app/)
+
+| Kit | Included apps |
+| --- | --- |
+| Essentials | Firefox, 7-Zip, VLC |
+| Study / Work | Essentials, LibreOffice, PowerToys |
+| Gaming | 7-Zip, Discord, Steam, OBS Studio |
+| Developer | Firefox, 7-Zip, PowerToys, VS Code, Git |
+
+Chrome and Spotify are also available. Selecting a kit replaces the selection. Click tiles to customize it. WinGet skips upgrades. Review installer prompts and licenses for each app. Third-party downloads require internet. Windows 10/11 with current App Installer and .NET Framework 4.8 recommended. This preview has no Authenticode certificate. If Windows blocks it, respect that policy.
+
+## Updates and privacy
+
+Keep the portable EXE in a permanent writable folder. Opt in to check taithai.app at Windows sign-in. FreshDeck registers the current path with --update in the current user's Run key. It checks an RSA-signed version and SHA-256 digest before replacing the EXE for next launch. Disable this option before moving or deleting the file. Errors are recorded under %LOCALAPPDATA%/taithai/FreshDeck. No third-party apps install on startup. Wallpaper changes use the Windows API. Windows activation, licensing and device policies still apply.
+
+## Build and maintain
+
+Run ./build.ps1 in Windows PowerShell or PowerShell 7 with the .NET Framework compiler. Change catalog.txt (name, exact WinGet ID, English and Thai labels), keeping the 12 positions in sync with Deck.cs presets and layout. The embedded page is site/index.html. Change the home constant and page URLs for a different host.
+
+For releases increase AssemblyVersion and the display version, run ./build.ps1 -Release under the original Windows signing account, then FreshDeck.exe --test and ./verify.ps1. Publish FreshDeck.exe, update.txt and site/index.html together at /freshdeck/. Only public.xml belongs in source. Signing uses a non-exportable Windows user key. Losing the key requires manual redistribution with a new trust root. Forks need their own key and public.xml.
+
+## คู่มือภาษาไทย
+
+เปิด FreshDeck.exe เลือกไทย เลือกชุดแอป ปรับรายการแล้วกดติดตั้ง ตรวจชื่อโปรแกรมและคำขอสิทธิ์ก่อนยืนยัน ต้องใช้ WinGet และอินเทอร์เน็ต หาก Windows บล็อกไฟล์ให้ปฏิบัติตามนโยบายของเครื่อง โปรแกรมไม่เปลี่ยนสิทธิ์ Windows เปิดการอัปเดตตอนเข้าสู่ระบบได้ตามต้องการ ปิดตัวเลือกนี้ก่อนย้ายหรือลบไฟล์

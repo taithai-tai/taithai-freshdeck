@@ -1,0 +1,19 @@
+name: Windows checks
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          ./build.ps1
+          # Use a disposable CI signing identity to exercise both verification paths.
+          Rename-Item public.xml publisher.xml
+          ./build.ps1 -Release
+          ./verify.ps1
+          $p = Start-Process ./FreshDeck.exe -ArgumentList '--test' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Smoke test failed ($($p.ExitCode))" }

@@ -1,0 +1,12 @@
+Firefox|Mozilla.Firefox|Browser|เว็บเบราว์เซอร์
+Chrome|Google.Chrome|Browser|เว็บเบราว์เซอร์
+7-Zip|7zip.7zip|Archives|บีบอัดไฟล์
+VLC|VideoLAN.VLC|Media player|เล่นสื่อ
+Discord|Discord.Discord|Chat|แชต
+Spotify|Spotify.Spotify|Music|เพลง
+Steam|Valve.Steam|Games|เกม
+OBS Studio|OBSProject.OBSStudio|Recording|บันทึกหน้าจอ
+LibreOffice|TheDocumentFoundation.LibreOffice|Office|เอกสาร
+PowerToys|Microsoft.PowerToys|Desktop tools|เครื่องมือเดสก์ท็อป
+VS Code|Microsoft.VisualStudioCode|Code editor|เขียนโค้ด
+Git|Git.Git|Version control|จัดการเวอร์ชัน
