@@ -1,7 +1,7 @@
 [Setup]
 AppId=Taithai.FreshDeck
 AppName=FreshDeck
-AppVersion=1.5
+AppVersion=1.6
 AppMutex=Local\taithaiFreshDeck
 AppPublisher=taithai.app
 AppPublisherURL=https://taithai.app/freshdeck/

@@ -49,3 +49,6 @@ For releases increase AssemblyVersion and the display version, run ./build.ps1 -
 
 
 
+
+## 1.6 maintenance
+Installed apps checks the catalog against WinGet on demand. Update appears for matching upgrades only. Confirm each operation. Windows Settings handles other apps. On launch the app checks the signed version feed for a FreshDeck update. The optional sign-in updater is separate. Use Setup for a registered uninstall. Screenshots 8 and 9 use example package data and simulated scaling respectively.
