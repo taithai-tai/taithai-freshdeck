@@ -11,7 +11,7 @@ using System.Security.Cryptography;
 using System.Windows.Forms;
 using System.Threading.Tasks;
 using Microsoft.Win32;
-[assembly:AssemblyVersion("1.4.0.0")]
+[assembly:AssemblyVersion("1.4.0.1")]
 [assembly:AssemblyCompany("taithai.app")]
 [assembly:AssemblyProduct("FreshDeck by taithai.app")]
 class Deck:Form {
@@ -103,7 +103,11 @@ class Deck:Form {
  }
  static void Txt(Graphics g,string s,Rectangle r,int px,Color color,bool bold=false,bool center=false,string face="Segoe UI"){
   using(var f=new Font(face,px,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel))
-   TextRenderer.DrawText(g,s,f,r,color,TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|(center?TextFormatFlags.HorizontalCenter:TextFormatFlags.Left));
+      using(var br=new SolidBrush(color))
+   using(var fmt=new StringFormat{Alignment=center?StringAlignment.Center:StringAlignment.Near,LineAlignment=StringAlignment.Center,FormatFlags=StringFormatFlags.NoWrap,Trimming=StringTrimming.EllipsisCharacter}){
+    g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+    g.DrawString(s,f,br,r,fmt);
+   }
  }
  class Card:Button {
   public Action<Graphics,bool> paint;
@@ -112,7 +116,7 @@ class Deck:Form {
   protected override void OnMouseEnter(EventArgs e){base.OnMouseEnter(e);over=true;Invalidate();}
   protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);over=false;Invalidate();}
   protected override void OnPaint(PaintEventArgs e){
-   paint(e.Graphics,Enabled&&over);
+   e.Graphics.Clear(BackColor);paint(e.Graphics,Enabled&&over);
    if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(e.Graphics,new Rectangle(4,4,Width-8,Height-8));
   }
  }
@@ -126,7 +130,7 @@ class Deck:Form {
   Card b=null;
   b=Make(x,y,w,46,text,click,(g,hover)=>{
    bool active=nav&&y==110;
-   Color bg=nav?(active||hover?Color.FromArgb(42,255,255,255):Navy):primary?(b.Enabled?(hover?Navy:Accent):C("#DDE5EC")):hover?C("#E4EBF1"):paper;
+   Color bg=nav?(active||hover?C(new[]{"#27505E","#54365D","#2F416C"}[theme]):Navy):primary?(b.Enabled?(hover?Navy:Accent):C("#DDE5EC")):hover?C("#E4EBF1"):paper;
    Box(g,new Rectangle(1,1,w-3,43),11,bg,nav?Navy:bg);
    if(nav)Txt(g,glyph,new Rectangle(14,0,25,46),18,active?mint:Color.White,false,false,"Segoe MDL2 Assets");
    Txt(g,b.Text,new Rectangle(nav?46:3,0,w-(nav?48:6),46),15,nav||primary&&b.Enabled?Color.White:primary?muted:Navy,primary||active,!nav);
@@ -239,7 +243,7 @@ class Deck:Form {
    selected[i]=!selected[i];if(stage==1)Translate();else Count();
   },(g,h)=>{
    bool on=stage==0&&selected[i];
-   Box(g,new Rectangle(1,1,250,65),12,on?Color.FromArgb(19,Accent):Color.White,on||h?Accent:C("#DBE2EA"));
+   Box(g,new Rectangle(1,1,250,65),12,on?C(new[]{"#E1F5EF","#FCEAF4","#EAF0FC"}[theme]):Color.White,on||h?Accent:C("#DBE2EA"));
    g.DrawImage(logos[i],15,16,36,36);
    Txt(g,apps[i][0],new Rectangle(63,8,150,26),16,Navy,true);
    Txt(g,stage==2?states[i]:apps[i][th?3:2],new Rectangle(63,33,179,25),14,stage==2&&errors[i]!=null?Color.Firebrick:muted);
@@ -248,7 +252,7 @@ class Deck:Form {
     if(on)Txt(g,"✓",new Rectangle(215,22,23,22),16,Color.White,true,true);
    }else Txt(g,stage==1?"×":errors[i]!=null?"↗":"",new Rectangle(214,9,26,25),20,Accent,true,true);
   });
-  if(stage==1)card.AccessibleName=T("Remove ","เอาออก ")+apps[i][0];
+  if(stage==0)card.AccessibleDescription=apps[i][th?3:2];if(stage==1)card.AccessibleName=T("Remove ","เอาออก ")+apps[i][0];
   if(stage==2&&errors[i]==null)card.Cursor=Cursors.Default;
  }
 
@@ -468,6 +472,7 @@ static Image[] LoadIcons(){
   if(d.ShowDialog()==DialogResult.OK&&!SystemParametersInfo(20,0,d.FileName,3))MessageBox.Show(T("Windows could not apply this image.","Windows ไม่สามารถใช้ภาพนี้ได้"));
  }
  }
+
 
 
 

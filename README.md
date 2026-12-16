@@ -15,15 +15,15 @@ Run **FreshDeckSetup.exe** for a per-user installation. Open FreshDeck from Star
 
 Chrome and Spotify are also available. Kits add to your selection without duplicates. Review and remove items before installing. Click tiles to customize it. WinGet skips upgrades. Review installer prompts and licenses for each app. Third-party downloads require internet. Windows 10/11 with current App Installer and .NET Framework 4.8 recommended. This preview has no Authenticode certificate. If Windows blocks it, respect that policy.
 
-![FreshDeck by taithai.app](preview/2.png)
+![FreshDeck by taithai.app](preview/1.png)
 
-[Thai interface](preview/3.png) · [Remote help](preview/5.png)
+[Thai interface](preview/2.png) · [Review](preview/3.png)
 
 ## Themes and Windows icons
-Choose Ocean, Dusk or Graphite in Themes. Icons lets you show or hide desktop icons without deleting files, change a local .lnk icon, restore its saved original by path, or open Windows desktop icon settings. Keep your icon file in place. Explorer compatibility varies. Use desktop View > Show desktop icons as a fallback. App logos identify their respective products. See [icon sources](icons/sources.txt) in catalog order. Dashboard Icons by homarr-labs, VideoLAN, OBS and Microsoft.
+Choose Ocean, Dusk or Graphite in Settings. Icons lets you show or hide desktop icons without deleting files, change a local .lnk icon, restore its saved original by path, or open Windows desktop icon settings. Keep your icon file in place. Explorer compatibility varies. Use desktop View > Show desktop icons as a fallback. App logos identify their respective products. See [icon sources](icons/sources.txt) in catalog order. Dashboard Icons by homarr-labs, VideoLAN, OBS and Microsoft.
 
-## Liquid Glass and remote help
-The new glass-style interface uses a painted backdrop. Remote help opens Microsoft Quick Assist on request. Use it with a trusted helper only. Screen sharing and control are approved inside Quick Assist. Local checks run offline. No automatic AI connection.
+## Help
+Help opens Microsoft Quick Assist on request. Use it with a trusted helper only. Screen sharing and control are approved inside Quick Assist. Local checks run offline. No automatic AI connection.
 
 ## Desktop Studio
 Preview Jade, Peach or Indigo and apply a 4K wallpaper, choose your own image, or open Windows settings for themes, colors, taskbar and lock screen. Windows may restrict some options.
@@ -41,6 +41,7 @@ For releases increase AssemblyVersion and the display version, run ./build.ps1 -
 ## คู่มือภาษาไทย
 
 ติดตั้งด้วย FreshDeckSetup.exe แล้วเปิด FreshDeck จากเมนู Start เลือกไทย เลือกชุดแอป ปรับรายการ กดตรวจรายการ แล้วกดติดตั้ง ตรวจชื่อโปรแกรมและคำขอสิทธิ์ก่อนยืนยัน ต้องใช้ WinGet และอินเทอร์เน็ต หาก Windows บล็อกไฟล์ให้ปฏิบัติตามนโยบายของเครื่อง โปรแกรมไม่เปลี่ยนสิทธิ์ Windows เปิดการอัปเดตตอนเข้าสู่ระบบได้จากเมนูตั้งค่า ปิดตัวเลือกนี้ก่อนย้ายหรือลบไฟล์
+
 
 
 
