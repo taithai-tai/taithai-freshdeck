@@ -1,4 +1,4 @@
-using System; using System.Drawing.Drawing2D;
+﻿using System; using System.Drawing.Drawing2D;
 using System.IO;
 using System.Net;
 using System.Linq;
@@ -11,7 +11,7 @@ using System.Security.Cryptography;
 using System.Windows.Forms;
 using System.Threading.Tasks;
 using Microsoft.Win32;
-[assembly:AssemblyVersion("1.3.0.0")]
+[assembly:AssemblyVersion("1.4.0.0")]
 [assembly:AssemblyCompany("taithai.app")]
 [assembly:AssemblyProduct("FreshDeck by taithai.app")]
 class Deck:Form {
@@ -49,13 +49,21 @@ class Deck:Form {
  }
  [STAThread] static int Main(string[] args){
    try{
-    Application.EnableVisualStyles(); if(args.Contains("--tour")){using(var d=new Deck())d.Tour();return 0;}
+    Application.EnableVisualStyles();
+#if CI
+    if(args.Contains("--ci-package")){
+     var result=Package("7zip.7zip");
+     File.WriteAllText("check.txt",result.Item1.ToString("X8")+" "+result.Item2);
+     return result.Item1;
+    }
+#endif
+    if(args.Contains("--tour")){using(var d=new Deck())d.Tour();return 0;}
     if(args.Contains("--test")){
      var b=File.ReadAllBytes(exe);var line=File.ReadAllText(Path.Combine(Application.StartupPath,"update.txt"));
      if(Verify(line,b)!=typeof(Deck).Assembly.GetName().Version)return 4;
      b[0]^=1;try{Verify(line,b);return 5;}catch(InvalidDataException){}
      for(int i=0;i<3;i++)using(var img=Scene(i,3840)){if(img.Height!=2160||img.GetPixel(1,1)==img.GetPixel(1,2100))return 8;} using(var d=new Deck()){
-      d.Pick(new[]{0,2,3});if(d.tiles.Count(x=>x.Checked)!=3)return 6;
+      d.Pick(new[]{0,2,3});if(d.selected.Count(x=>x)!=3)return 6;
       d.th=true;d.Translate();if(!d.install.Text.Contains("ตรวจรายการ"))return 7;
      }return 0;
     }
@@ -67,202 +75,271 @@ class Deck:Form {
     }return 0;
    }catch(Exception e){if(args.Length==0)MessageBox.Show(e.Message,"FreshDeck");else if(args.Contains("--update")){try{Directory.CreateDirectory(pref);File.WriteAllText(pref+@"\last-error.txt",DateTime.Now+" "+e.GetType().Name);}catch{}}return 1;}
  }
- bool th=File.Exists(pref+@"\th"),busy;
+ bool th=File.Exists(pref+@"\th")&&File.ReadAllText(pref+@"\th")!="en",busy;
  string T(string en,string thai){return th?thai:en;}
- string[][] apps=Read("catalog").Split('\n').Select(x=>x.Trim().Split('|')).ToArray();
- CheckBox[] tiles;
- Button manage,install,lang,wall,clear;
- Button[] kits=new Button[4];
- CheckBox auto;
- Label title,status;
-  Color mint=Color.FromArgb(140,252,229),ink=Color.FromArgb(9,19,42),slate=Color.FromArgb(33,49,65);
- Button support,assist,diagnose,store;
- Label note,hint;
- bool demo;
  static GraphicsPath Round(Rectangle r,int radius){
   int d=radius*2;var p=new GraphicsPath();
   p.AddArc(r.Left,r.Top,d,d,180,90);p.AddArc(r.Right-d,r.Top,d,d,270,90);
   p.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);p.AddArc(r.Left,r.Bottom-d,d,d,90,90);p.CloseFigure();return p;
  }
- static void PaintGlass(Graphics g,Rectangle r,int radius,bool active,bool hover){
+  Button style,iconsButton,install,back,lang;
+ CheckBox auto=new CheckBox();
+ int theme,stage;
+ bool demo,stop;
+ string[][] apps=Read("catalog").Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries).Select(x=>x.Split('|')).ToArray();
+ bool[] selected=new bool[12];
+ int[][] sets={new[]{0,2,3},new[]{8,9},new[]{6,4},new[]{10,11}};
+ string[] sites={"https://www.mozilla.org/firefox/new/","https://www.google.com/chrome/","https://www.7-zip.org/download.html","https://www.videolan.org/vlc/","https://discord.com/download","https://www.spotify.com/download/windows/","https://store.steampowered.com/about/","https://obsproject.com/download","https://www.libreoffice.org/download/download-libreoffice/","https://github.com/microsoft/PowerToys/releases","https://code.visualstudio.com/download","https://git-scm.com/download/win"};
+ int[] queue=new int[0];
+ string[] states=new string[12],errors=new string[12];
+ Color mint=Color.FromArgb(140,252,229),ink=Color.FromArgb(9,19,42),slate=Color.FromArgb(33,49,65);
+ Color Accent {get{return C(new[]{"#006D62","#8E3868","#465272"}[theme]);}}
+ Color Navy {get{return C(new[]{"#102938","#35244D","#142246"}[theme]);}}
+ static Color C(string s){return ColorTranslator.FromHtml(s);}
+ Color muted=C("#506175"),paper=C("#F4F7FA");
+ static void Box(Graphics g,Rectangle r,int radius,Color fill,Color border){
   g.SmoothingMode=SmoothingMode.AntiAlias;
-  using(var path=Round(r,radius))
-  using(var fill=new LinearGradientBrush(r,active?Color.FromArgb(160,49,222,209):Color.FromArgb(hover?90:45,220,236,255),Color.FromArgb(active?102:92,14,29,67),75f))
-  using(var line=new Pen(active?Color.Aquamarine:Color.FromArgb(115,227,248,255),active?2:1)){
-    g.FillPath(fill,path);g.DrawPath(line,path);
-  }
+  using(var path=Round(r,radius))using(var b=new SolidBrush(fill))using(var p=new Pen(border)){g.FillPath(b,path);g.DrawPath(p,path);}
  }
- static void Words(Graphics g,string s,int x,int y,int w,int h,float size,Color color,bool bold=false,bool center=false){
-  using(var f=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel))
-  using(var b=new SolidBrush(color))
-  using(var fmt=new StringFormat{Alignment=center?StringAlignment.Center:StringAlignment.Near,LineAlignment=StringAlignment.Center,FormatFlags=StringFormatFlags.NoWrap})
-   g.DrawString(s,f,b,new RectangleF(x,y,w,h),fmt);
+ static void Txt(Graphics g,string s,Rectangle r,int px,Color color,bool bold=false,bool center=false,string face="Segoe UI"){
+  using(var f=new Font(face,px,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel))
+   TextRenderer.DrawText(g,s,f,r,color,TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|(center?TextFormatFlags.HorizontalCenter:TextFormatFlags.Left));
  }
- Bitmap backdrop;
- Bitmap Sky(){
-  var bg=new Bitmap(1040,730);
-  using(var g=Graphics.FromImage(bg)){
-   g.Clear(ink);g.SmoothingMode=SmoothingMode.AntiAlias;
-   Action<int,int,int,Color> glow=(x,y,r,c)=>{
-    using(var path=new GraphicsPath()){
-     path.AddEllipse(x-r,y-r,r*2,r*2);
-     using(var b=new PathGradientBrush(path){CenterColor=c,SurroundColors=new[]{Color.FromArgb(0,c)}})g.FillPath(b,path);
-    }};
-   if(theme==1){glow(130,230,600,Color.FromArgb(138,52,85));glow(850,100,610,Color.FromArgb(103,54,137));}else if(theme==2){g.Clear(Color.FromArgb(21,24,31));}else{glow(65,165,530,Color.FromArgb(14,112,146));glow(750,140,520,Color.FromArgb(90,67,170));glow(995,560,385,Color.FromArgb(13,113,143));}
-   for(int i=0;i<(theme==2?0:95);i++)using(var p=new Pen(Color.FromArgb(5+i/9,130,207,255),1.5f))
-    g.DrawBezier(p,-60,510+i*2,330,20+i*4,710,780-i*6,1100,-100+i*2);
-   PaintGlass(g,new Rectangle(34,22,48,48),15,true,false);
-   for(int i=0;i<3;i++)using(var pen=new Pen(Color.White,3))g.DrawLines(pen,new[]{new Point(45,37+8*i),new Point(58,43+8*i),new Point(71,37+8*i)});
-   Words(g,"FreshDeck",92,19,165,50,29,Color.White,true);
-   Words(g,"by taithai.app",249,26,168,42,17,mint);
-   PaintGlass(g,new Rectangle(32,638,976,70),23,false,false);
-  }return bg;
- }
- void DrawControl(Control c,Graphics g,int i,bool hover){
-  g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-  int w=c.Width,h=c.Height; g.DrawImage(backdrop,new Rectangle(0,0,w,h),c.Bounds,GraphicsUnit.Pixel); using(var shade=new SolidBrush(Color.FromArgb(65,7,12,38)))using(var outline=Round(new Rectangle(2,2,w-5,h-5),17))g.FillPath(shade,outline);
-  int kit=Array.IndexOf(kits,c as Button);bool on=i>=0?((CheckBox)c).Checked:kit>=0?sets[kit].All(j=>tiles[j].Checked):c==support&&help;
-  var r=new Rectangle(2,2,w-5,h-5);
-  if(c==install&&c.Enabled){
-   using(var b=new LinearGradientBrush(r,mint,Color.FromArgb(136,208,255),10f))
-   using(var path=Round(r,19))g.FillPath(b,path);
-  }else PaintGlass(g,r,i>=0?20:17,on,hover||c.Focused);
-  if(c.Focused)using(var edge=new Pen(Color.White,2))using(var path=Round(new Rectangle(5,5,w-11,h-11),14))g.DrawPath(edge,path);
-  if(kit>=0){
-   Words(g,(on?"✓ ":"+ ")+c.Text+"  ·  "+sets[kit].Length,0,2,w,29,16,Color.White,true,true);
-   Words(g,string.Join("  /  ",sets[kit].Select(j=>apps[j][0])),0,29,w,24,13,Color.AliceBlue,false,true);return;
-  }
-  if(i<0){Words(g,c.Text,0,0,w,h,15,c==install&&c.Enabled?ink:Color.White,c==install,true);return;}
-  g.InterpolationMode=InterpolationMode.HighQualityBicubic;g.DrawImage(logos[i],15,24,45,45);
-  Words(g,apps[i][0],67,18,137,30,17,Color.White,true);
-  Words(g,apps[i][th?3:2],67,46,146,25,14,Color.FromArgb(211,230,248));
-  using(var pen=new Pen(on?mint:Color.FromArgb(108,Color.White),1.5f)){
-   g.DrawRectangle(pen,w-32,15,16,16);
-   if(on)g.DrawLines(pen,new[]{new Point(w-29,23),new Point(w-25,27),new Point(w-19,19)});
-  }
- }
- class GlassButton:Button{
-  public Deck Host;bool over;
-  public GlassButton(){SetStyle(ControlStyles.SupportsTransparentBackColor|ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer,true);BackColor=Color.Transparent;}
+ class Card:Button {
+  public Action<Graphics,bool> paint;
+  bool over;
+  public Card(){FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;Cursor=Cursors.Hand;DoubleBuffered=true;}
   protected override void OnMouseEnter(EventArgs e){base.OnMouseEnter(e);over=true;Invalidate();}
   protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);over=false;Invalidate();}
-  protected override void OnPaint(PaintEventArgs e){Host.DrawControl(this,e.Graphics,-1,over);}
- }
- class Tile:CheckBox{
-  public Deck Host;public int Index;bool over;
-  public Tile(){SetStyle(ControlStyles.SupportsTransparentBackColor|ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer,true);BackColor=Color.Transparent;}
-  protected override void OnMouseEnter(EventArgs e){base.OnMouseEnter(e);over=true;Invalidate();}
-  protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);over=false;Invalidate();}
-  protected override void OnPaint(PaintEventArgs e){Host.DrawControl(this,e.Graphics,Index,over);}
-  public void Tap(){OnClick(EventArgs.Empty);}
- }
- C Add<C>(C c,int x,int y,int w,int h) where C:Control{c.SetBounds(x,y,w,h);Controls.Add(c);return c;}
- Button Btn(int x,int y,int w,Action act){
-  var b=Add(new GlassButton{Host=this,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand},x,y,w,46);
-  b.Click+=(s,e)=>{try{act();}catch(Exception err){MessageBox.Show(err.Message);}};return b;
- }
- void Pick(int[] items){for(int i=0;i<tiles.Length;i++)tiles[i].Checked=items.Contains(i);}
- void Count(){
-   int n=tiles.Count(c=>c!=null&&c.Checked);
-   install.Text=T("Review selection","ตรวจรายการ")+"  ("+n+")";install.Enabled=n>0;
-   summary.Text=n==0?T("Select at least one app","เลือกอย่างน้อย 1 แอป"):T("Selected   ·   ","เลือกแล้ว   ·   ")+string.Join(", ",apps.Where((x,i)=>tiles[i].Checked).Select(x=>x[0]));
-   clear.Enabled=n>0;foreach(var k in kits)k.Invalidate();
- }
- bool help;
- void ToggleHelp(){
-  help=!help;
-  foreach(Control c in tiles.Cast<Control>().Concat(kits).Concat(new Control[]{clear,status,install,summary}))c.Visible=!help;
-  hint.Visible=help;note.Visible=assist.Visible=store.Visible=diagnose.Visible=help;Translate();
- }
- void Translate(){
-  hint.Text=T("Only share with someone you trust. End sharing in Quick Assist.","แชร์หน้าจอกับคนที่ไว้ใจเท่านั้น หยุดแชร์ได้ใน Quick Assist");manage.Text=T("Manage apps","จัดการแอป");lang.Text=T("ไทย","English");style.Text=T("Themes","ธีม")+"  ▾";iconsButton.Text=T("Icons","ไอคอน")+"  ▾";wall.Text=T("Desktop","แต่งหน้าจอ");
-  support.Text=help?T("Back to apps","กลับไปที่แอป"):T("Help","ช่วยเหลือ");
-  title.Text=help?T("Remote help & tests","รีโมตและทดสอบ"):T("1   Choose apps to install","1   เลือกแอปที่จะติดตั้ง");
-  assist.Text=T("Open Quick Assist","เปิด Quick Assist");store.Text=T("Get Quick Assist","ติดตั้ง Quick Assist");diagnose.Text=T("Run local checks","ทดสอบในเครื่อง");
-  note.Text=T("Microsoft Quick Assist\n\nOnly connect with a helper you know and trust.\nEnter their code in Quick Assist. Review screen sharing and control separately.\nEnd the session in Quick Assist when finished.\n\nFreshDeck never receives your code. No automatic connection to AI.","Microsoft Quick Assist\n\nใช้กับคนที่คุณรู้จักและไว้ใจเท่านั้น\nป้อนรหัสใน Quick Assist ตรวจคำขอแชร์หน้าจอและคำขอควบคุมแยกกัน\nเมื่อเสร็จแล้วให้จบการเชื่อมต่อใน Quick Assist\n\nFreshDeck ไม่รับรหัสและไม่เชื่อมต่อกับ AI อัตโนมัติ");
-  clear.Text=T("Clear selection","ยกเลิกที่เลือก");
-  auto.Text=T("Auto-update FreshDeck at sign-in","อัปเดต FreshDeck อัตโนมัติเมื่อเข้าสู่ระบบ");
-  for(int i=0;i<4;i++)kits[i].Text=(th?new[]{"พื้นฐาน","เรียน / งาน","เกม","เขียนโค้ด"}:new[]{"Essentials","Study / Work","Gaming","Developer"})[i];
-  for(int i=0;i<tiles.Length;i++)tiles[i].Text=apps[i][0]+" "+apps[i][th?3:2];
-  status.Text=T("Add a kit or click individual apps. Review your list before installing.","กดเพิ่มทั้งชุดหรือเลือกทีละแอป แล้วตรวจรายการก่อนติดตั้ง");Count();Invalidate(true);
- }
- void LocalTest(){
-  using(var img=Scene(0,960)){
-   note.Text=T("Local checks","ผลทดสอบในเครื่อง")+"\n\nFreshDeck  1.3   ·   "+apps.Length+T(" apps"," แอป")+"\nWinGet   ·   "+(File.Exists(wing)?T("Found","พบแล้ว"):T("Not found","ไม่พบ"))+"\nDesktop Studio   ·   "+img.Width+" × "+img.Height+"\n\n"+T("No data sent. Only share your screen with someone you trust.","ไม่มีการส่งข้อมูล แชร์หน้าจอกับคนที่ไว้ใจเท่านั้น");
+  protected override void OnPaint(PaintEventArgs e){
+   paint(e.Graphics,Enabled&&over);
+   if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(e.Graphics,new Rectangle(4,4,Width-8,Height-8));
   }
+ }
+ Card Make(int x,int y,int w,int h,string text,Action click,Action<Graphics,bool> draw){
+  var b=new Card{Bounds=new Rectangle(x,y,w,h),Text=text,AccessibleName=text,paint=draw,BackColor=x<200?Navy:paper};
+  b.Click+=(s,e)=>{try{click();}catch(Exception err){MessageBox.Show(this,err.Message,"FreshDeck");}};
+  Controls.Add(b);return b;
+ }
+ Card Btn(int x,int y,int w,string text,Action click,bool primary=false,string glyph=""){
+  bool nav=x<200;
+  Card b=null;
+  b=Make(x,y,w,46,text,click,(g,hover)=>{
+   bool active=nav&&y==110;
+   Color bg=nav?(active||hover?Color.FromArgb(42,255,255,255):Navy):primary?(b.Enabled?(hover?Navy:Accent):C("#DDE5EC")):hover?C("#E4EBF1"):paper;
+   Box(g,new Rectangle(1,1,w-3,43),11,bg,nav?Navy:bg);
+   if(nav)Txt(g,glyph,new Rectangle(14,0,25,46),18,active?mint:Color.White,false,false,"Segoe MDL2 Assets");
+   Txt(g,b.Text,new Rectangle(nav?46:3,0,w-(nav?48:6),46),15,nav||primary&&b.Enabled?Color.White:primary?muted:Navy,primary||active,!nav);
+  });return b;
+ }
+ Bitmap art;
+ int done;
+ protected override void OnPaint(PaintEventArgs e){
+  var g=e.Graphics;
+  g.TranslateTransform(AutoScrollPosition.X,AutoScrollPosition.Y);
+  using(var brush=new SolidBrush(Navy))g.FillRectangle(brush,0,0,202,664);
+  g.DrawImage(art,new Rectangle(0,409,202,255),new Rectangle(new[]{690,440,200}[theme],0,713,900),GraphicsUnit.Pixel);
+  for(int k=2;k>=0;k--)Box(g,new Rectangle(26-k*3,30+k*5,27,21),6,new[]{mint,C("#65ACBD"),C("#50708B")}[k],Navy);
+  Txt(g,"FreshDeck",new Rectangle(63,19,135,31),22,Color.White,true);
+  Txt(g,"by taithai.app",new Rectangle(64,47,128,21),13,C("#D2DFEC"));
+  Txt(g,"1.4   /   PREVIEW",new Rectangle(21,620,160,25),12,Color.White,true);
+  string[] names=th?new[]{"เลือกแอป","ตรวจรายการ","ติดตั้ง"}:new[]{"Choose","Review","Install"};
+  for(int i=0;i<3;i++){
+   int x=232+i*161;var color=i<=stage?Accent:muted;
+   Box(g,new Rectangle(x,26,24,24),12,i<=stage?Accent:paper,color);
+   Txt(g,i<stage?"✓":(i+1).ToString(),new Rectangle(x,25,24,25),13,i<=stage?Color.White:muted,true,true);
+   Txt(g,names[i],new Rectangle(x+33,20,100,35),14,color,true);
+   if(i<2)g.DrawLine(Pens.LightSteelBlue,x+122,38,x+145,38);
+  }
+  string title=stage==0?T("Choose your apps","เลือกแอปที่ต้องการ"):stage==1?T("Review your list","ตรวจรายการก่อนติดตั้ง"):busy?T("Installing apps","กำลังติดตั้งแอป"):T("Installation results","ผลการติดตั้ง");
+  Txt(g,title,new Rectangle(231,64,790,50),32,Navy,true);
+  string note=stage==0?T("Add a starter pack or pick apps below. You can change your list before installing.","เพิ่มทั้งชุดหรือเลือกทีละแอปด้านล่าง คุณแก้ไขรายการได้ก่อนติดตั้ง"):stage==1?T("Remove any apps you don’t want. Already installed apps will be skipped.","กดเอาออกถ้าไม่ต้องการติดตั้ง แอปที่มีอยู่แล้วจะถูกข้าม"):busy?T("Windows may ask for permission. Keep FreshDeck open.","Windows อาจขอสิทธิ์ระหว่างติดตั้ง กรุณาเปิด FreshDeck ไว้"):T("Select a failed app for details and a link to the publisher.","กดแอปที่ไม่สำเร็จเพื่อดูรายละเอียดและเปิดเว็บผู้พัฒนา");
+  Txt(g,note,new Rectangle(232,111,785,29),16,muted);
+  if(stage==0)Txt(g,T("All apps   ·   12","แอปทั้งหมด   ·   12"),new Rectangle(232,227,510,36),17,Navy,true);
+  else if(stage==2){
+   Box(g,new Rectangle(232,162,780,8),4,C("#DCE4EC"),C("#DCE4EC"));
+   if(done>0)Box(g,new Rectangle(232,162,780*done/queue.Length,8),4,Accent,Accent);
+  }
+  g.DrawLine(Pens.LightGray,232,582,1012,582);
+  int count=selected.Count(v=>v);
+  string summary=stage==2?done+" / "+queue.Length+T(" processed"," รายการที่ตรวจแล้ว"):count==0?T("Select at least one app","เลือกอย่างน้อย 1 แอป"):count+T(count==1?" app selected":" apps selected"," แอปที่เลือก");
+  Txt(g,summary,new Rectangle(232,594,343,46),17,Navy,true);
  }
  Deck(){
-  Text="FreshDeck by taithai.app   /   1.3";Font=new Font("Segoe UI",11);BackColor=ink;ForeColor=Color.White;
-  DoubleBuffered=true;AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(1040,730);AutoScroll=true;StartPosition=FormStartPosition.CenterScreen;
-  int.TryParse(File.Exists(pref+ "/theme")?File.ReadAllText(pref+"/theme"):"0",out theme); if(theme<0||theme>2)theme=0; BackgroundImage=backdrop=Sky();BackgroundImageLayout=ImageLayout.None;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
-  wall=Btn(459,23,123,Studio);iconsButton=Btn(586,23,110,IconsMenu);style=Btn(700,23,106,Options);support=Btn(811,23,103,ToggleHelp);
-  lang=Btn(920,23,90,()=>{if(!demo){Directory.CreateDirectory(pref);if(th)File.Delete(pref+@"\th");else File.WriteAllText(pref+@"\th","th");}th=!th;Translate();});
-  title=Add(new Label{Font=new Font("Segoe UI",23,FontStyle.Bold),BackColor=Color.Transparent},35,94,950,52);
-  status=Add(new Label{BackColor=Color.Transparent,ForeColor=Color.AliceBlue},39,149,950,32);
-  for(int i=0;i<4;i++){int j=i;kits[i]=Btn(32+i*247,183,237,()=>{foreach(int a in sets[j])tiles[a].Checked=true;});kits[i].Height=59;}
-  clear=Btn(552,649,180,()=>Pick(new int[0]));
-  install=Btn(742,649,250,Review);
-  tiles=new CheckBox[apps.Length];
-  for(int i=0;i<apps.Length;i++){
-   if(!Regex.IsMatch(apps[i][1],@"^[a-zA-Z0-9][a-zA-Z0-9._-]+$"))throw new InvalidDataException();
-   var c=tiles[i]=Add(new Tile{Host=this,Index=i,Appearance=Appearance.Button,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand},32+(i%4)*247,249+(i/4)*102,237,94);
-   c.CheckedChanged+=(s,e)=>{c.Invalidate();Count();};
-  }
-  manage=Btn(792,568,217,()=>Process.Start("ms-settings:appsfeatures"));
-  summary=Add(new Label{BackColor=Color.Transparent,ForeColor=mint,AutoEllipsis=true,TextAlign=ContentAlignment.MiddleLeft},54,649,485,46);
-  auto=new CheckBox();
-  hint=Add(new Label{BackColor=Color.Transparent,Visible=false,ForeColor=mint},56,659,910,38); note=Add(new Label{BackColor=Color.Transparent,Font=new Font("Segoe UI",14),Visible=false},45,180,955,288);
-  assist=Btn(40,480,235,()=>{
-   if(MessageBox.Show(T("Open Quick Assist? Only accept help from a trusted person.","เปิด Quick Assist หรือไม่ รับความช่วยเหลือจากคนที่ไว้ใจเท่านั้น"),"FreshDeck",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
-   Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),@"shell:AppsFolder\MicrosoftCorporationII.QuickAssist_8wekyb3d8bbwe!App");
-  });
-  store=Btn(288,480,230,()=>Process.Start("https://apps.microsoft.com/detail/9P7BP5VNWKX5"));
-  diagnose=Btn(530,480,220,LocalTest);
-  assist.Visible=store.Visible=diagnose.Visible=false;
-
-
-string cmd="\""+exe+"\" --update";
-  auto.Checked=(string)Registry.GetValue(@"HKEY_CURRENT_USER\"+run,"taithaiFreshDeck",null)==cmd;
-  FormClosing+=(s,e)=>e.Cancel=busy;Translate();
+  Text="FreshDeck by taithai.app";DoubleBuffered=true;AutoScaleMode=AutoScaleMode.None;AutoScroll=true;BackColor=paper;
+  ClientSize=new Size(1044,664);StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
+  int.TryParse(File.Exists(pref+"/theme")?File.ReadAllText(pref+"/theme"):"0",out theme);if(theme<0||theme>2)theme=0;
+  auto.Checked=(string)Registry.GetValue(@"HKEY_CURRENT_USER\"+run,"taithaiFreshDeck",null)=="\""+exe+"\" --update";
+  FormClosing+=(s,e)=>{if(busy){stop=true;e.Cancel=true;MessageBox.Show(T("Closing is available after the current app finishes.","ปิดได้เมื่อแอปปัจจุบันติดตั้งเสร็จ ระบบจะหยุดคิวให้"));}};
+  Translate();
  }
- void SaveFrame(int index){
-  Refresh();Application.DoEvents();
-  using(var b=new Bitmap(1040,730)){
+ protected override void Dispose(bool disposing){if(disposing&&art!=null){art.Dispose();art=null;}base.Dispose(disposing);}
+ void ChangeTheme(int n){theme=n;if(!demo){Directory.CreateDirectory(pref);File.WriteAllText(pref+"/theme",n.ToString());}Translate();}
+ void Count(){
+  int n=selected.Count(v=>v);
+  if(stage<2){
+   install.Enabled=n>0&&(stage==0||agree.Checked);
+   install.Text=(stage==0?T("Review selection","ตรวจรายการ"):T("Install","ติดตั้ง"))+"  ("+n+")   →";
+   install.AccessibleName=install.Text;back.Enabled=n>0||stage==1;
+  }
+  Invalidate(true);
+ }
+ void Translate(){
+  SuspendLayout();AutoScrollPosition=Point.Empty;
+  while(Controls.Count>0)Controls[0].Dispose();
+  if(art!=null)art.Dispose();art=Scene(theme,1600);
+  Btn(12,110,178,T("App library","คลังแอป"),()=>{stage=0;Translate();},false,"\uE71D");
+  Btn(12,165,178,T("Wallpaper","ภาพพื้นหลัง"),Studio,false,"\uE91B");
+  iconsButton=Btn(12,217,178,T("Desktop icons","ไอคอนหน้าจอ"),IconsMenu,false,"\uECAA");
+  Btn(12,269,178,T("Installed apps","แอปที่ติดตั้ง"),()=>Process.Start("ms-settings:appsfeatures"),false,"\uE713");
+  style=Btn(12,321,178,T("Settings","การตั้งค่า"),Options,false,"\uE790");
+  auto.Text=T("Update at sign-in","อัปเดตเมื่อเข้าสู่ระบบ");
+  Btn(12,373,178,T("Help","ช่วยเหลือ"),HelpMenu,false,"\uE897");
+  lang=Btn(906,14,110,T("ไทย","English"),()=>{th=!th;if(!demo){Directory.CreateDirectory(pref);File.WriteAllText(pref+"/th",th?"th":"en");}Translate();});
+  if(stage==0){
+   for(int i=0;i<4;i++)Pack(i);
+   for(int i=0;i<12;i++)AppCard(i,i);
+  }else{
+   int pos=0;foreach(int i in stage==1?Enumerable.Range(0,12).Where(i=>selected[i]).ToArray():queue)AppCard(i,pos++);
+   if(stage==1){
+    agree=new CheckBox{Text=T("I accept the WinGet source and selected apps’ license terms.","ฉันยอมรับเงื่อนไขของแหล่งดาวน์โหลด WinGet และแอปที่เลือก"),Font=new Font("Segoe UI",10),ForeColor=Navy,Bounds=new Rectangle(234,507,600,48)};
+    Controls.Add(agree);agree.CheckedChanged+=(s,e)=>Count();
+    Btn(839,508,173,T("License details","ดูเงื่อนไข"),Terms);
+   }
+  }
+  if(stage<2){
+   back=Btn(576,594,190,stage==0?T("Clear selection","ล้างรายการ"):T("Back","ย้อนกลับ"),()=>{if(stage==0)Array.Clear(selected,0,12);stage=0;Translate();});
+   install=Btn(775,594,237,"",()=>{if(stage==0){stage=1;Translate();}else Install();},true);
+  }else if(busy){
+   foreach(Control c in Controls)c.Enabled=false;
+   back=Btn(745,594,267,T("Stop after current app","หยุดหลังจบแอปนี้"),()=>{stop=true;back.Text=T("Stopping after this app","จะหยุดหลังจบแอปนี้");back.Enabled=false;},true);
+  }else{
+   if(selected.Any(v=>v))Btn(560,594,190,T("Review remaining","ตรวจแอปที่เหลือ"),()=>{stage=1;Translate();});
+   Btn(775,594,237,T("Done","เสร็จสิ้น"),()=>{stage=0;Translate();},true);
+  }
+  Count();ResumeLayout();Refresh();
+ }
+ CheckBox agree;
+ void Pack(int i){
+  string name=(th?new[]{"พื้นฐาน","เรียนและงาน","เล่นเกม","เขียนโค้ด"}:new[]{"Essentials","Study & work","Gaming","Developer"})[i];
+  string names=new[]{"Firefox, 7-Zip, VLC","LibreOffice, PowerToys","Steam, Discord","VS Code, Git"}[i];
+  Make(232+i*198,154,188,68,name+" "+names,()=>{foreach(int j in sets[i])selected[j]=true;Count();},(g,h)=>{
+   bool full=sets[i].All(j=>selected[j]);
+   var tint=C(new[]{"#D5F1E8","#E4E5FF","#FCE5D7","#D8EBFC"}[i]);
+   Box(g,new Rectangle(1,1,185,65),13,tint,full||h?Accent:tint);
+   Txt(g,name,new Rectangle(13,6,144,28),16,Navy,true);
+   Txt(g,full?"✓":"+",new Rectangle(155,5,25,27),20,Accent,true,true);
+   Txt(g,names,new Rectangle(13,32,166,27),13,slate);
+  });
+ }
+ void AppCard(int i,int pos){
+  Card card=null;int y=stage==0?267:184;
+  card=Make(232+pos%3*264,y+pos/3*77,253,68,apps[i][0],()=>{
+   if(stage==2){if(errors[i]!=null)Details(i);return;}
+   selected[i]=!selected[i];if(stage==1)Translate();else Count();
+  },(g,h)=>{
+   bool on=stage==0&&selected[i];
+   Box(g,new Rectangle(1,1,250,65),12,on?Color.FromArgb(19,Accent):Color.White,on||h?Accent:C("#DBE2EA"));
+   g.DrawImage(logos[i],15,16,36,36);
+   Txt(g,apps[i][0],new Rectangle(63,8,150,26),16,Navy,true);
+   Txt(g,stage==2?states[i]:apps[i][th?3:2],new Rectangle(63,33,179,25),14,stage==2&&errors[i]!=null?Color.Firebrick:muted);
+   if(stage==0){
+    Box(g,new Rectangle(216,23,21,21),6,on?Accent:Color.White,on?Accent:C("#9CAABE"));
+    if(on)Txt(g,"✓",new Rectangle(215,22,23,22),16,Color.White,true,true);
+   }else Txt(g,stage==1?"×":errors[i]!=null?"↗":"",new Rectangle(214,9,26,25),20,Accent,true,true);
+  });
+  if(stage==1)card.AccessibleName=T("Remove ","เอาออก ")+apps[i][0];
+  if(stage==2&&errors[i]==null)card.Cursor=Cursors.Default;
+ }
+
+ void HelpMenu(){
+  var m=new ContextMenuStrip();
+  m.Items.Add(T("Check WinGet","ตรวจ WinGet"),null,async(s,e)=>{
+   try{var r=await Task.Run(()=>Run("--version"));MessageBox.Show("WinGet "+r.Item2);}
+   catch{MessageBox.Show(T("Install or update App Installer.","ติดตั้งหรืออัปเดต App Installer"));}
+  });
+  m.Items.Add("Microsoft App Installer",null,(s,e)=>Process.Start(store));
+  m.Items.Add("Quick Assist",null,(s,e)=>{
+   if(MessageBox.Show(T("Share only with someone you trust. Open Quick Assist?","แชร์กับคนที่ไว้ใจเท่านั้น เปิด Quick Assist หรือไม่"),"FreshDeck",MessageBoxButtons.OKCancel)==DialogResult.OK)
+    Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),@"shell:AppsFolder\MicrosoftCorporationII.QuickAssist_8wekyb3d8bbwe!App");
+  });
+  m.Items.Add("Quick Assist · Microsoft Store",null,(s,e)=>Process.Start("https://apps.microsoft.com/detail/9P7BP5VNWKX5"));
+  m.Show(this,190,372);
+ }
+ const string store="https://apps.microsoft.com/detail/9nblggh4nns1";
+ void Terms(){
+  var m=new ContextMenuStrip();
+  m.Items.Add("WinGet",null,(s,e)=>Process.Start("https://github.com/microsoft/winget-cli/tree/master/doc"));
+  for(int j=0;j<12;j++){int i=j;if(selected[i])m.Items.Add(apps[i][0],null,(s,e)=>Process.Start(sites[i]));}
+  m.Show(this,826,478);
+ }
+ static Tuple<int,string> Run(string args){
+  var info=new ProcessStartInfo(wing,args){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Environment.SystemDirectory,
+    RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
+  using(var p=Process.Start(info)){
+   p.StandardInput.Close();
+   var output=p.StandardOutput.ReadToEndAsync();var error=p.StandardError.ReadToEndAsync();
+   p.WaitForExit();
+   string msg=Regex.Replace(output.Result+"\n"+error.Result,@"\s+"," ").Trim();
+   return Tuple.Create(p.ExitCode,msg.Substring(Math.Max(0,msg.Length-380)));
+  }
+ }
+ static Tuple<int,string> Package(string id){
+  if(!Regex.IsMatch(id,@"^[a-zA-Z0-9][a-zA-Z0-9._-]+$"))throw new InvalidDataException();
+  return Run("install --id "+id+" --exact --source winget --no-upgrade --silent --disable-interactivity --accept-source-agreements --accept-package-agreements");
+ }
+ void Details(int i){
+  if(MessageBox.Show(this,errors[i]+"\n\n"+T("Open the publisher’s download page?","เปิดหน้าดาวน์โหลดของผู้พัฒนาหรือไม่"),apps[i][0],MessageBoxButtons.YesNo)==DialogResult.Yes)Process.Start(sites[i]);
+ }
+ async void Install(){
+  if(busy||!agree.Checked||!selected.Any(v=>v))return;
+  busy=true;stop=false;stage=2;done=0;
+  queue=Enumerable.Range(0,12).Where(i=>selected[i]).ToArray();
+  foreach(int i in queue){states[i]=T("Waiting","รอคิว");errors[i]=null;}
+  Translate();
+  bool missing=false;
+  foreach(int i in queue){
+   if(stop){states[i]=T("Stopped","หยุดแล้ว");continue;}
+   states[i]=T("Installing…","กำลังติดตั้ง…");Refresh();
+   try{
+    var result=await Task.Run(()=>Package(apps[i][1]));
+    uint code=unchecked((uint)result.Item1);
+    if(code==0||code==0x8a150061||code==0x8a15002b){
+     selected[i]=false;states[i]=code==0?T("Installed","ติดตั้งแล้ว"):T("No changes needed","ไม่มีการเปลี่ยนแปลง");
+    }else errors[i]="WinGet 0x"+code.ToString("X8")+"\n"+result.Item2;
+   }catch(Exception e){missing=true;errors[i]="WinGet · "+e.Message;}
+   if(errors[i]!=null)states[i]=T("Failed · View options","ไม่สำเร็จ · ดูทางเลือก");
+   done++;Refresh();
+  }
+  busy=false;Translate();
+  if(missing&&MessageBox.Show(T("Cannot start WinGet. Open App Installer in Microsoft Store?","เปิด WinGet ไม่ได้ เปิด App Installer ใน Microsoft Store หรือไม่"),"FreshDeck",MessageBoxButtons.YesNo)==DialogResult.Yes)Process.Start(store);
+ }
+ void Pick(int[] group){foreach(int i in group)selected[i]=true;Count();}
+ void Frame(int n){
+  Application.DoEvents();Refresh();
+  using(var b=new Bitmap(ClientSize.Width,ClientSize.Height)){
    using(var g=Graphics.FromImage(b)){
-    g.DrawImageUnscaled(backdrop,0,0);
+    g.Clear(paper);OnPaint(new PaintEventArgs(g,ClientRectangle));
     foreach(Control c in Controls)if(c.Visible){
-     using(var part=new Bitmap(c.Width,c.Height)){
-      c.DrawToBitmap(part,new Rectangle(Point.Empty,c.Size));
-      g.DrawImageUnscaled(part,c.Left,c.Top);
-     }
+     using(var part=new Bitmap(c.Width,c.Height)){c.DrawToBitmap(part,new Rectangle(Point.Empty,c.Size));g.DrawImageUnscaled(part,c.Left,c.Top);}
     }
-   }b.Save("preview/"+index+".png",System.Drawing.Imaging.ImageFormat.Png);
+   }b.Save("preview/"+n+".png",System.Drawing.Imaging.ImageFormat.Png);
   }
  }
  void Tour(){
-  Directory.CreateDirectory("preview");demo=true;th=false;Translate();Show();
-  SaveFrame(0);((Tile)tiles[3]).Tap();if(tiles.Count(t=>t.Checked)!=1||!tiles[3].Checked)throw new Exception();SaveFrame(9);clear.PerformClick();kits[0].PerformClick();SaveFrame(1);((Tile)tiles[4]).Tap();SaveFrame(2);
-  if(tiles.Count(c=>c.Checked)!=4)throw new Exception();
-  lang.PerformClick();SaveFrame(3);ChangeTheme(1);kits[3].PerformClick();SaveFrame(4);if(tiles.Count(t=>t.Checked)!=6)throw new Exception();support.PerformClick();SaveFrame(5);
-  diagnose.PerformClick();SaveFrame(6);support.PerformClick();ChangeTheme(2);SaveFrame(7);lang.PerformClick();SaveFrame(8);Close();
+  demo=true;th=false;ChangeTheme(0);Show();Frame(0);Pick(sets[0]);Frame(1);lang.PerformClick();Frame(2);install.PerformClick();Frame(3);
+  if(stage!=1||install.Enabled)throw new Exception();
+  agree.Checked=true;if(!install.Enabled)throw new Exception();
+  Frame(4);back.PerformClick();ChangeTheme(1);Frame(5);ChangeTheme(2);Frame(6);Close();
  }
 
- int theme;
- Label summary;
- Button style,iconsButton;
- int[][] sets={new[]{0,2,3},new[]{8,9},new[]{6,4},new[]{10,11}};
- static Image[] LoadIcons(){
+static Image[] LoadIcons(){
   return Enumerable.Range(0,12).Select(i=>{
    using(var s=typeof(Deck).Assembly.GetManifestResourceStream("logo"+i))
    using(var im=Image.FromStream(s))return (Image)new Bitmap(im,96,96);
   }).ToArray();
  }
  static readonly Image[] logos=LoadIcons();
- void ChangeTheme(int n){
-  theme=n;
-  if(!demo){Directory.CreateDirectory(pref);File.WriteAllText(Path.Combine(pref,"theme"),n.ToString());}
-  var old=backdrop;BackgroundImage=backdrop=Sky();old.Dispose();Translate();
- }
  void Options(){
   var m=new ContextMenuStrip{Font=Font};
   string[] names=th?new[]{"มหาสมุทร","แสงสนธยา","กราไฟต์"}:new[]{"Ocean","Dusk","Graphite"};
@@ -339,31 +416,6 @@ string cmd="\""+exe+"\" --update";
   item(T("This PC, Recycle Bin and more…","พีซีเครื่องนี้ ถังรีไซเคิล และอื่น ๆ…"),()=>Process.Start(Path.Combine(Environment.SystemDirectory,"rundll32.exe"),"shell32.dll,Control_RunDLL desk.cpl,,0"));
   m.Show(iconsButton,0,iconsButton.Height);
  }
- void Review(){
-  using(var f=new Form{Text=T("2 / Review selection","2 / ตรวจรายการ"),ClientSize=new Size(500,490),Font=Font,StartPosition=FormStartPosition.CenterParent,BackColor=ink,ForeColor=Color.White}){
-   var list=new CheckedListBox{Bounds=new Rectangle(24,66,452,315),CheckOnClick=true,BackColor=ink,ForeColor=Color.White,BorderStyle=BorderStyle.None};
-   var ids=Enumerable.Range(0,12).Where(i=>tiles[i].Checked).ToArray();
-   foreach(var i in ids)list.Items.Add(apps[i][0]+"   ·   "+apps[i][1],true);
-   var ok=new Button{Bounds=new Rectangle(241,410,235,50),BackColor=mint,ForeColor=ink,FlatStyle=FlatStyle.Flat,DialogResult=DialogResult.OK};
-   Action<int> update=n=>{ok.Enabled=n>0;ok.Text=th?"ติดตั้ง "+n+" แอป":"Install "+n+" app"+(n==1?"":"s");};
-   update(ids.Length);list.ItemCheck+=(s,e)=>update(list.CheckedItems.Count+(e.NewValue==CheckState.Checked?1:-1));
-   f.Controls.AddRange(new Control[]{new Label{Text=T("Uncheck to remove. WinGet may request approval.","เอาเครื่องหมายออกเพื่อตัดรายการ อาจมีหน้าต่างขอสิทธิ์"),Bounds=new Rectangle(24,21,450,40)},list,ok,new Button{Text=T("Back","ย้อนกลับ"),Bounds=new Rectangle(24,410,180,50),FlatStyle=FlatStyle.Flat,DialogResult=DialogResult.Cancel}});
-   if(f.ShowDialog(this)!=DialogResult.OK)return;
-   Pick(list.CheckedIndices.Cast<int>().Select(n=>ids[n]).ToArray());
-  }Install();
- }
-
-
- void Page(){
-  using(var f=new Form{Text="FreshDeck • taithai.app",ClientSize=new Size(750,610),StartPosition=FormStartPosition.CenterParent})
-  using(var w=new WebBrowser{Dock=DockStyle.Fill,AllowWebBrowserDrop=false,IsWebBrowserContextMenuEnabled=false}){
-   f.Controls.Add(w);w.Navigating+=(s,e)=>{if(e.Url.AbsoluteUri=="about:blank")return;e.Cancel=true;string u=e.Url.AbsoluteUri;if(u==repo||u=="https://taithai.app/"||u==feed+"FreshDeck.exe")Process.Start(u);};
-   w.NewWindow+=(s,e)=>e.Cancel=true;
-   string html=Regex.Replace(Read("page"),@"<script>.*?</script>|<button.*?</button>","");
-   w.DocumentText=Regex.Replace(html,"<div id=\""+(th?"en":"th")+"\".*?</div>","").Replace(" hidden>",">");
-   f.ShowDialog(this);
-  }
- }
  [System.Runtime.InteropServices.DllImport("user32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)]
  static extern bool SystemParametersInfo(int action,int param,string path,int flags);
  static Bitmap Scene(int n,int width){
@@ -415,25 +467,7 @@ string cmd="\""+exe+"\" --update";
   using(var d=new OpenFileDialog{Filter="Images|*.jpg;*.jpeg;*.bmp;*.png"})
   if(d.ShowDialog()==DialogResult.OK&&!SystemParametersInfo(20,0,d.FileName,3))MessageBox.Show(T("Windows could not apply this image.","Windows ไม่สามารถใช้ภาพนี้ได้"));
  }
- async void Install(){
-  var list=apps.Where((x,i)=>tiles[i].Checked).ToArray();
-  if(!File.Exists(wing)){MessageBox.Show(T("Get App Installer from Microsoft Store first.","กรุณาติดตั้ง App Installer จาก Microsoft Store ก่อน"));Process.Start("https://apps.microsoft.com/detail/9nblggh4nns1");return;}
-  busy=true;foreach(Control c in Controls)if(c!=status)c.Enabled=false;
-  string result="";
-  foreach(var app in list){
-   status.Text=T("Installing   /   ","กำลังติดตั้ง   /   ")+app[0];
-   try{
-    var code=await Task.Run(()=>{using(var p=Process.Start(new ProcessStartInfo(wing,"install --exact --source winget --no-upgrade --id "+app[1]){UseShellExecute=false,WorkingDirectory=Environment.SystemDirectory})){p.WaitForExit();return p.ExitCode;}});
-    result+=app[0]+"   "+(code==0?T("Done","สำเร็จ"):T("Skipped or failed","ข้ามหรือไม่สำเร็จ")+" 0x"+code.ToString("X8"))+"\n";
-    if(code==0)tiles[Array.IndexOf(apps,app)].Checked=false;
-   }catch(Exception e){result+=app[0]+"  "+e.Message+"\n";}
-  }
-  busy=false;foreach(Control c in Controls)c.Enabled=true;Count();status.Text=T("Queue finished. Review the results.","จบคิวแล้ว โปรดตรวจผล");MessageBox.Show(result,"FreshDeck");
  }
-}
-
-
-
 
 
 

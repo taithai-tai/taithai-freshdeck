@@ -4,24 +4,55 @@ permissions:
   contents: read
 jobs:
   smoke:
-    runs-on: windows-latest
-    timeout-minutes: 5
+    runs-on: windows-2025
+    timeout-minutes: 12
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
-      - shell: pwsh
-        run: |
-          ./build.ps1
-          # Use a disposable CI signing identity to exercise both verification paths.
-          Rename-Item public.xml publisher.xml
-          ./build.ps1 -Release
-          ./verify.ps1
-          $p = Start-Process ./FreshDeck.exe -ArgumentList '--test' -PassThru -Wait
-          if ($p.ExitCode -ne 0) { throw "Smoke test failed ($($p.ExitCode))" }
-
-      - name: Render bilingual Windows tour
-        if: github.ref == 'refs/heads/main'
+      - name: Verify release and render UI
         shell: pwsh
         run: |
-          $p = Start-Process ./FreshDeck.exe -ArgumentList '--tour' -PassThru -Wait
-          if ($p.ExitCode -ne 0) { throw "Tour failed ($($p.ExitCode))" }
-          
+          Copy-Item release/* .
+          ./verify.ps1
+          foreach($arg in '--test','--tour'){
+            $p=Start-Process ./FreshDeck.exe -ArgumentList $arg -Wait -PassThru
+            if($p.ExitCode){throw "$arg failed"}
+          }
+          Copy-Item preview/1.png site/en.png
+          Copy-Item preview/2.png site/th.png
+      - name: Build and exercise per-user setup
+        shell: pwsh
+        run: |
+          $compiler="C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if(!(Test-Path $compiler)){choco install innosetup -y --no-progress; if($LASTEXITCODE){throw 'Inno Setup unavailable'}}
+          & $compiler setup.iss
+          if($LASTEXITCODE){throw 'Setup compile failed'}
+          $app="$env:LOCALAPPDATA\Programs\FreshDeck"
+          $p=Start-Process ./dist/FreshDeckSetup.exe -ArgumentList '/VERYSILENT /NORESTART /SUPPRESSMSGBOXES' -Wait -PassThru
+          if($p.ExitCode -or (Get-FileHash "$app\FreshDeck.exe").Hash -ne (Get-FileHash release/FreshDeck.exe).Hash){throw 'Install failed'}
+          if(!(Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\FreshDeck.lnk")){throw 'Missing shortcut'}
+          $p=Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT /NORESTART' -Wait -PassThru
+          if($p.ExitCode -or (Test-Path "$app\FreshDeck.exe")){throw 'Uninstall failed'}
+      - name: Save verified installer and screenshots
+        if: github.ref == 'refs/heads/main' && github.repository == 'taithai-tai/taithai-freshdeck'
+        shell: pwsh
+        run: |
+          git add -- dist/FreshDeckSetup.exe preview/*.png site/*.png
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Publish tested setup and Windows previews" -m "Co-authored-by: OpenBot <335604065+openbotgit[bot]@users.noreply.github.com>"
+          git push origin HEAD:main
+      - name: Exercise WinGet in disposable Windows
+        shell: pwsh
+        run: |
+          ./build.ps1 -CiTest
+          if(!(Test-Path "$env:LOCALAPPDATA\Microsoft\WindowsApps\winget.exe")){
+            Install-Module Microsoft.WinGet.Client -Force -Repository PSGallery -Scope CurrentUser
+            Repair-WinGetPackageManager -AllUsers
+          }
+          winget --version
+          if(Test-Path 'C:\Program Files\7-Zip\7z.exe'){
+            winget uninstall --id 7zip.7zip --source winget --exact --silent --disable-interactivity --accept-source-agreements
+          }
+          $p=Start-Process ./FreshDeck.exe -ArgumentList '--ci-package' -PassThru -Wait
+          Get-Content check.txt
+          if($p.ExitCode -or !(Test-Path 'C:\Program Files\7-Zip\7z.exe')){throw '7-Zip failed'}
