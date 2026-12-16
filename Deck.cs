@@ -1,4 +1,4 @@
-﻿using System; using System.Drawing.Drawing2D;
+using System; using System.Drawing.Drawing2D;
 using System.IO;
 using System.Net;
 using System.Linq;
@@ -11,7 +11,7 @@ using System.Security.Cryptography;
 using System.Windows.Forms;
 using System.Threading.Tasks;
 using Microsoft.Win32;
-[assembly:AssemblyVersion("1.6.0.1")]
+[assembly:AssemblyVersion("1.6.0.2")]
 [assembly:AssemblyCompany("taithai.app")]
 [assembly:AssemblyProduct("FreshDeck by taithai.app")]
 class Deck:Form {
@@ -284,8 +284,8 @@ class Deck:Form {
   string name=self?"FreshDeck":apps[i][0];
   string v=self?version.ToString(2):installed[i];
   if(has)v+="  →  "+(self?available.ToString():updates[i]);
-  var head=Make(0,y,w,90,name,()=>{},(g,h)=>{
-   Box(g,new Rectangle(1,1,w-3,87),15,Color.White,C("#BCCAD4"));
+  var head=Make(0,y,w-290,90,name,()=>{},(g,h)=>{
+   Box(g,new Rectangle(1,1,w-293,87),15,Color.White,C("#BCCAD4"));
    if(!self)g.DrawImage(logos[i],16,21,48,48);
    else for(int k=2;k>=0;k--)Box(g,new Rectangle(24-k*3,23+k*6,36,28),8,new[]{mint,C("#65ACBD"),C("#50708B")}[k],Navy);
    Txt(g,name,new Rectangle(80,10,w-370,34),20,Navy,true);
@@ -301,7 +301,7 @@ class Deck:Form {
     Box(g,new Rectangle(1,1,(up?111:144)-3,49),13,up?c:h?C("#FFE8EB"):Color.White,c);
     Txt(g,label,new Rectangle(0,0,up?111:144,52),16,up?Navy:c,true,true);
    });
-   b.AccessibleName=label+" "+name;b.Enabled=!busy&&!scanning;b.BackColor=Color.White;shelf.Controls.Add(b);b.BringToFront();
+   b.AccessibleName=label+" "+name;b.Enabled=!busy&&!scanning;b.BackColor=paper;shelf.Controls.Add(b);
   };
   if(has)add(true);add(false);
  }
@@ -713,6 +713,7 @@ static Image[] LoadIcons(){
   if(d.ShowDialog()==DialogResult.OK&&!SystemParametersInfo(20,0,d.FileName,3))MessageBox.Show(T("Windows could not apply this image.","Windows ไม่สามารถใช้ภาพนี้ได้"));
  }
  }
+
 
 
 
