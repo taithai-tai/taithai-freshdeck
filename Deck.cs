@@ -11,7 +11,7 @@ using System.Security.Cryptography;
 using System.Windows.Forms;
 using System.Threading.Tasks;
 using Microsoft.Win32;
-[assembly:AssemblyVersion("1.0.0.0")]
+[assembly:AssemblyVersion("1.1.0.0")]
 [assembly:AssemblyCompany("taithai.app")]
 [assembly:AssemblyProduct("FreshDeck by taithai")]
 class Deck:Form {
@@ -54,7 +54,7 @@ class Deck:Form {
      var b=File.ReadAllBytes(exe);var line=File.ReadAllText(Path.Combine(Application.StartupPath,"update.txt"));
      if(Verify(line,b)!=typeof(Deck).Assembly.GetName().Version)return 4;
      b[0]^=1;try{Verify(line,b);return 5;}catch(InvalidDataException){}
-     using(var d=new Deck()){
+     for(int i=0;i<3;i++)using(var img=Scene(i,3840)){if(img.Height!=2160||img.GetPixel(1,1)==img.GetPixel(1,2100))return 8;} using(var d=new Deck()){
       d.Pick(new[]{0,2,3});if(d.tiles.Count(x=>x.Checked)!=3)return 6;
       d.th=true;d.Translate();if(!d.install.Text.Contains("ติดตั้ง"))return 7;
      }return 0;
@@ -84,7 +84,7 @@ class Deck:Form {
  void Pick(int[] items){for(int i=0;i<tiles.Length;i++)tiles[i].Checked=items.Contains(i);}
  void Count(){int n=tiles.Count(c=>c!=null&&c.Checked);install.Text=T("Install selected","ติดตั้งที่เลือก")+"  ("+n+")";install.Enabled=n>0;}
  void Translate(){
-  manage.Text=T("Manage apps","จัดการแอป");lang.Text=T("ไทย","English");download.Text=T("Download","ดาวน์โหลด");wall.Text=T("Wallpaper","ภาพพื้นหลัง");
+  manage.Text=T("Manage apps","จัดการแอป");lang.Text=T("ไทย","English");download.Text=T("Download","ดาวน์โหลด");wall.Text=T("Desktop","แต่งหน้าจอ");
   title.Text=T("Pick your apps","เลือกแอปสำหรับเครื่องใหม่");
   clear.Text=T("Clear","ล้าง");
   auto.Text=T("Auto-update FreshDeck at sign-in","อัปเดต FreshDeck อัตโนมัติเมื่อเข้าสู่ระบบ");
@@ -93,11 +93,11 @@ class Deck:Form {
   status.Text=T("Choose a kit or mix your own. Existing apps are skipped.","เลือกชุดเริ่มต้นหรือจัดเอง ระบบจะข้ามแอปที่มีอยู่แล้ว");Count();
  }
  Deck(){
-  Text="FreshDeck by taithai   /   1.0";Font=new Font("Segoe UI",10);BackColor=ink;ForeColor=Color.White;
+  Text="FreshDeck by taithai   /   1.1";Font=new Font("Segoe UI",10);BackColor=ink;ForeColor=Color.White;
   AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(840,615);AutoScroll=true;StartPosition=FormStartPosition.CenterScreen;
   Add(new Label{Text="◩   FreshDeck   /   by taithai",Font=new Font("Segoe UI",15,FontStyle.Bold),ForeColor=mint},24,20,330,40);
   Btn(366,16,110,()=>Process.Start(home)).Text="taithai.app";
-  wall=Btn(484,16,110,Wallpaper);download=Btn(602,16,112,Page);
+  wall=Btn(484,16,110,Studio);download=Btn(602,16,112,Page);
   lang=Btn(722,16,94,()=>{Directory.CreateDirectory(pref);if(th)File.Delete(pref+@"\th");else File.WriteAllText(pref+@"\th","th");th=!th;Translate();});
   title=Add(new Label{Font=new Font("Segoe UI",19,FontStyle.Bold)},24,71,650,45);
   int[][] sets={new[]{0,2,3},new[]{0,2,3,8,9},new[]{2,4,6,7},new[]{0,2,9,10,11}};
@@ -134,6 +134,51 @@ class Deck:Form {
  }
  [System.Runtime.InteropServices.DllImport("user32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)]
  static extern bool SystemParametersInfo(int action,int param,string path,int flags);
+ static Bitmap Scene(int n,int width){
+  var img=new Bitmap(width,width*9/16);
+  string[] sky={"#102938","#35244D","#142246"}, glow={"#8DEED0","#FFAE84","#95AAFF"}, baseTone={"#08232B","#261A37","#0C1433"};
+  using(var g=Graphics.FromImage(img)){
+   g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+   g.ScaleTransform(width/1600f,width/1600f);
+   Color a=ColorTranslator.FromHtml(sky[n]),b=ColorTranslator.FromHtml(glow[n]),z=ColorTranslator.FromHtml(baseTone[n]);
+   using(var brush=new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0,0,1600,900),a,b,80f))g.FillRectangle(brush,0,0,1600,900);
+   int x=1070-250*n;
+   for(int r=300;r>=100;r-=10)using(var haze=new SolidBrush(Color.FromArgb(6,b)))g.FillEllipse(haze,x-r,350-r,r*2,r*2);
+   using(var sun=new SolidBrush(Color.FromArgb(240,255,245,212)))g.FillEllipse(sun,x-86,264,172,172);
+   for(int k=0;k<7;k++){
+    var points=new PointF[403];
+    for(int j=0;j<=400;j++){
+     double t=j/40.0;
+     points[j]=new PointF(j*4,(float)(470+63*k+70*Math.Sin(t*.69+n+k*.85)+28*Math.Cos(t*1.4+k)+6*Math.Sin(t*4.2+n)));
+    }
+    points[401]=new PointF(1600,900);points[402]=new PointF(0,900);
+    using(var layer=new SolidBrush(Color.FromArgb(76+k*27,z)))g.FillPolygon(layer,points);
+   }
+  }return img;
+ }
+ void Studio(){
+  using(var f=new Form{Text="FreshDeck  /  Desktop Studio",BackColor=ink,ForeColor=Color.White,Font=Font,ClientSize=new Size(720,448),StartPosition=FormStartPosition.CenterParent}){
+   var preview=new PictureBox{SizeMode=PictureBoxSizeMode.Zoom,Bounds=new Rectangle(18,20,464,261)};
+   f.Controls.Add(preview);
+   int selected=0;preview.Image=Scene(0,960);
+   Action<string,int,int,int,Action> button=(label,x,y,w,act)=>{
+    var b=new Button{Text=label,BackColor=slate,FlatStyle=FlatStyle.Flat,Bounds=new Rectangle(x,y,w,42)};
+    b.FlatAppearance.BorderSize=0;b.Click+=(s,e)=>{try{act();}catch(Exception err){MessageBox.Show(err.Message);}};f.Controls.Add(b);
+   };
+   for(int i=0;i<3;i++){int n=i;button(new[]{"Jade · 01","Peach · 02","Indigo · 03"}[i],500,20+50*i,200,()=>{selected=n;preview.Image.Dispose();preview.Image=Scene(n,960);});}
+   button(T("Choose image…","เลือกภาพเอง…"),500,190,200,Wallpaper);
+   button(T("Apply wallpaper","ใช้เป็นพื้นหลัง"),500,240,200,()=>{
+    Directory.CreateDirectory(pref);
+    string path=Path.Combine(pref,"Landscape-"+selected+".bmp");
+    using(var image=Scene(selected,3840))image.Save(path,System.Drawing.Imaging.ImageFormat.Bmp);
+    MessageBox.Show(SystemParametersInfo(20,0,path,3)?T("Wallpaper applied.","ใช้ภาพพื้นหลังแล้ว"):T("Windows declined this change.","Windows ไม่อนุญาตให้เปลี่ยนภาพ"));
+   });
+   f.Controls.Add(new Label{Text=T("Windows settings   /   Availability varies by device and activation.","การตั้งค่า Windows   /   ตัวเลือกขึ้นกับเครื่องและสถานะการเปิดใช้งาน"),Bounds=new Rectangle(18,310,680,35),ForeColor=mint});
+   string[] pages={"themes","colors","taskbar","lockscreen"};
+   for(int i=0;i<4;i++){int n=i;button((th?new[]{"ธีม","สีและโหมดมืด","แถบงาน","หน้าจอล็อก"}:new[]{"Themes","Colors & dark mode","Taskbar","Lock screen"})[n],18+173*i,360,163,()=>Process.Start("ms-settings:"+pages[n]));}
+   try{f.ShowDialog(this);}finally{preview.Image.Dispose();}
+  }
+ }
  void Wallpaper(){
   using(var d=new OpenFileDialog{Filter="Images|*.jpg;*.jpeg;*.bmp;*.png"})
   if(d.ShowDialog()==DialogResult.OK&&!SystemParametersInfo(20,0,d.FileName,3))MessageBox.Show(T("Windows could not apply this image.","Windows ไม่สามารถใช้ภาพนี้ได้"));
@@ -155,4 +200,5 @@ class Deck:Form {
   busy=false;foreach(Control c in Controls)c.Enabled=true;Count();status.Text=T("Queue finished. Review the results.","จบคิวแล้ว โปรดตรวจผล");MessageBox.Show(result,"FreshDeck");
  }
 }
+
 
