@@ -77,7 +77,7 @@ class Deck:Form {
  Label title,status;
   Color mint=Color.FromArgb(140,252,229),ink=Color.FromArgb(9,19,42),slate=Color.FromArgb(33,49,65);
  Button support,assist,diagnose,store;
- Label note;
+ Label note,hint;
  bool demo;
  static GraphicsPath Round(Rectangle r,int radius){
   int d=radius*2;var p=new GraphicsPath();
@@ -87,8 +87,8 @@ class Deck:Form {
  static void PaintGlass(Graphics g,Rectangle r,int radius,bool active,bool hover){
   g.SmoothingMode=SmoothingMode.AntiAlias;
   using(var path=Round(r,radius))
-  using(var fill=new LinearGradientBrush(r,active?Color.FromArgb(122,49,222,209):Color.FromArgb(hover?90:45,220,236,255),Color.FromArgb(active?95:62,14,29,67),75f))
-  using(var line=new Pen(active?Color.Aquamarine:Color.FromArgb(76,227,248,255),active?2:1)){
+  using(var fill=new LinearGradientBrush(r,active?Color.FromArgb(160,49,222,209):Color.FromArgb(hover?90:45,220,236,255),Color.FromArgb(active?102:92,14,29,67),75f))
+  using(var line=new Pen(active?Color.Aquamarine:Color.FromArgb(115,227,248,255),active?2:1)){
     g.FillPath(fill,path);g.DrawPath(line,path);
   }
  }
@@ -122,7 +122,7 @@ class Deck:Form {
  static string[] colors={"FF9456","FFCE68","DAE5FF","FFB063","A5ACFF","63F29C","86D7FF","DDD4FF","A1E97A","FFA4CD","78D2FF","FF9176"};
  void DrawControl(Control c,Graphics g,int i,bool hover){
   g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-  int w=c.Width,h=c.Height;
+  int w=c.Width,h=c.Height; g.DrawImage(backdrop,new Rectangle(0,0,w,h),c.Bounds,GraphicsUnit.Pixel); using(var shade=new SolidBrush(Color.FromArgb(65,7,12,38)))using(var outline=Round(new Rectangle(2,2,w-5,h-5),17))g.FillPath(shade,outline);
   bool on=i>=0?((CheckBox)c).Checked:c==support&&note.Visible;
   var r=new Rectangle(2,2,w-5,h-5);
   if(c==install&&c.Enabled){
@@ -167,10 +167,10 @@ class Deck:Form {
  void ToggleHelp(){
   help=!help;
   foreach(Control c in tiles.Cast<Control>().Concat(kits).Concat(new Control[]{clear,status,install,auto}))c.Visible=!help;
-  note.Visible=assist.Visible=store.Visible=diagnose.Visible=help;Translate();
+  hint.Visible=help;note.Visible=assist.Visible=store.Visible=diagnose.Visible=help;Translate();
  }
  void Translate(){
-  manage.Text=T("Manage apps","จัดการแอป");lang.Text=T("ไทย","English");download.Text=T("Download","ดาวน์โหลด");wall.Text=T("Desktop","แต่งหน้าจอ");
+  hint.Text=T("Only share with someone you trust. End sharing in Quick Assist.","แชร์หน้าจอกับคนที่ไว้ใจเท่านั้น หยุดแชร์ได้ใน Quick Assist");manage.Text=T("Manage apps","จัดการแอป");lang.Text=T("ไทย","English");download.Text=T("Download","ดาวน์โหลด");wall.Text=T("Desktop","แต่งหน้าจอ");
   support.Text=help?T("Back to apps","กลับไปที่แอป"):T("Remote help","รีโมต");
   title.Text=help?T("Remote help & tests","รีโมตและทดสอบ"):T("Pick your apps","เลือกแอปสำหรับเครื่องใหม่");
   assist.Text=T("Open Quick Assist","เปิด Quick Assist");store.Text=T("Get Quick Assist","ติดตั้ง Quick Assist");diagnose.Text=T("Run local checks","ทดสอบในเครื่อง");
@@ -210,12 +210,12 @@ class Deck:Form {
   Btn(396,570,146,()=>Process.Start(repo)).Text="☆ GitHub";
   manage=Btn(550,570,176,()=>Process.Start("ms-settings:appsfeatures"));
   auto=Add(new CheckBox{BackColor=Color.Transparent},56,653,620,38);
-  note=Add(new Label{BackColor=Color.Transparent,Font=new Font("Segoe UI",14),Visible=false},45,180,955,288);
+  hint=Add(new Label{BackColor=Color.Transparent,Visible=false,ForeColor=mint},56,659,910,38); note=Add(new Label{BackColor=Color.Transparent,Font=new Font("Segoe UI",14),Visible=false},45,180,955,288);
   assist=Btn(40,480,235,()=>{
    if(MessageBox.Show(T("Open Quick Assist? Only accept help from a trusted person.","เปิด Quick Assist หรือไม่ รับความช่วยเหลือจากคนที่ไว้ใจเท่านั้น"),"FreshDeck",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
    Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),@"shell:AppsFolder\MicrosoftCorporationII.QuickAssist_8wekyb3d8bbwe!App");
   });
-  store=Btn(288,480,230,()=>Process.Start("https://apps.microsoft.com/detail/9p7bp5vgnwk5"));
+  store=Btn(288,480,230,()=>Process.Start("https://apps.microsoft.com/detail/9P7BP5VNWKX5"));
   diagnose=Btn(530,480,220,LocalTest);
   assist.Visible=store.Visible=diagnose.Visible=false;
 
@@ -325,6 +325,7 @@ string cmd="\""+exe+"\" --update";
   busy=false;foreach(Control c in Controls)c.Enabled=true;Count();status.Text=T("Queue finished. Review the results.","จบคิวแล้ว โปรดตรวจผล");MessageBox.Show(result,"FreshDeck");
  }
 }
+
 
 
 
