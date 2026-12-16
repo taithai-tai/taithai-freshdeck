@@ -11,7 +11,7 @@ using System.Security.Cryptography;
 using System.Windows.Forms;
 using System.Threading.Tasks;
 using Microsoft.Win32;
-[assembly:AssemblyVersion("1.4.0.1")]
+[assembly:AssemblyVersion("1.5.0.1")]
 [assembly:AssemblyCompany("taithai.app")]
 [assembly:AssemblyProduct("FreshDeck by taithai.app")]
 class Deck:Form {
@@ -44,7 +44,7 @@ class Deck:Form {
     Verify(line,File.ReadAllBytes(temp));
     File.Move(exe,temp+".old");
     try{File.Move(temp,exe);}catch{File.Move(temp+".old",exe);throw;}
-    File.Delete(temp+".old");
+    try{File.Delete(temp+".old");}catch(IOException){}catch(UnauthorizedAccessException){}
    }
  }
  [STAThread] static int Main(string[] args){
@@ -63,13 +63,16 @@ class Deck:Form {
      if(Verify(line,b)!=typeof(Deck).Assembly.GetName().Version)return 4;
      b[0]^=1;try{Verify(line,b);return 5;}catch(InvalidDataException){}
      for(int i=0;i<3;i++)using(var img=Scene(i,3840)){if(img.Height!=2160||img.GetPixel(1,1)==img.GetPixel(1,2100))return 8;} using(var d=new Deck()){
-      d.Pick(new[]{0,2,3});if(d.selected.Count(x=>x)!=3)return 6;
+      d.Pick(new[]{0,2,3});d.Pick(new[]{0,3});if(d.selected.Count(x=>x)!=3)return 6;
       d.th=true;d.Translate();if(!d.install.Text.Contains("ตรวจรายการ"))return 7;
      }return 0;
     }
     bool first;
     using(var m=new System.Threading.Mutex(true,@"Local\taithaiFreshDeck",out first)){
      if(!first)return 0;
+     try{foreach(var path in Directory.GetFiles(Application.StartupPath,Path.GetFileName(exe)+".*.tmp.old")){
+      Guid guid;if(Guid.TryParseExact(path.Substring(exe.Length+1,path.Length-exe.Length-9),"D",out guid))File.Delete(path);
+     }}catch(IOException){}catch(UnauthorizedAccessException){}
      if(args.Contains("--update")){Check();return 0;}
      Application.Run(new Deck());
     }return 0;
@@ -88,7 +91,7 @@ class Deck:Form {
  bool demo,stop;
  string[][] apps=Read("catalog").Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries).Select(x=>x.Split('|')).ToArray();
  bool[] selected=new bool[12];
- int[][] sets={new[]{0,2,3},new[]{8,9},new[]{6,4},new[]{10,11}};
+ int[][] sets={new[]{0,2,3,8},new[]{8,2,1},new[]{6,4,3},new[]{10,11,2},new[]{7,3,5,4}};
  string[] sites={"https://www.mozilla.org/firefox/new/","https://www.google.com/chrome/","https://www.7-zip.org/download.html","https://www.videolan.org/vlc/","https://discord.com/download","https://www.spotify.com/download/windows/","https://store.steampowered.com/about/","https://obsproject.com/download","https://www.libreoffice.org/download/download-libreoffice/","https://github.com/microsoft/PowerToys/releases","https://code.visualstudio.com/download","https://git-scm.com/download/win"};
  int[] queue=new int[0];
  string[] states=new string[12],errors=new string[12];
@@ -96,7 +99,7 @@ class Deck:Form {
  Color Accent {get{return C(new[]{"#006D62","#8E3868","#465272"}[theme]);}}
  Color Navy {get{return C(new[]{"#102938","#35244D","#142246"}[theme]);}}
  static Color C(string s){return ColorTranslator.FromHtml(s);}
- Color muted=C("#506175"),paper=C("#F4F7FA");
+ Color muted=C("#506175"),paper=C("#F6F6F7");
  static void Box(Graphics g,Rectangle r,int radius,Color fill,Color border){
   g.SmoothingMode=SmoothingMode.AntiAlias;
   using(var path=Round(r,radius))using(var b=new SolidBrush(fill))using(var p=new Pen(border)){g.FillPath(b,path);g.DrawPath(p,path);}
@@ -123,15 +126,15 @@ class Deck:Form {
  Card Make(int x,int y,int w,int h,string text,Action click,Action<Graphics,bool> draw){
   var b=new Card{Bounds=new Rectangle(x,y,w,h),Text=text,AccessibleName=text,paint=draw,BackColor=x<200?Navy:paper};
   b.Click+=(s,e)=>{try{click();}catch(Exception err){MessageBox.Show(this,err.Message,"FreshDeck");}};
-  Controls.Add(b);return b;
+  if(h==46)Controls.Add(b);return b;
  }
  Card Btn(int x,int y,int w,string text,Action click,bool primary=false,string glyph=""){
   bool nav=x<200;
   Card b=null;
   b=Make(x,y,w,46,text,click,(g,hover)=>{
    bool active=nav&&y==110;
-   Color bg=nav?(active||hover?C(new[]{"#27505E","#54365D","#2F416C"}[theme]):Navy):primary?(b.Enabled?(hover?Navy:Accent):C("#DDE5EC")):hover?C("#E4EBF1"):paper;
-   Box(g,new Rectangle(1,1,w-3,43),11,bg,nav?Navy:bg);
+   Color bg=nav?(active||hover?C(new[]{"#27505E","#54365D","#2F416C"}[theme]):Navy):primary?(b.Enabled?(hover?Accent:C("#202023")):C("#DDE5EC")):hover?C("#E4EBF1"):paper;
+   Box(g,new Rectangle(1,1,w-3,43),11,bg,nav?Navy:primary?bg:C("#CFD7DE"));
    if(nav)Txt(g,glyph,new Rectangle(14,0,25,46),18,active?mint:Color.White,false,false,"Segoe MDL2 Assets");
    Txt(g,b.Text,new Rectangle(nav?46:3,0,w-(nav?48:6),46),15,nav||primary&&b.Enabled?Color.White:primary?muted:Navy,primary||active,!nav);
   });return b;
@@ -141,12 +144,12 @@ class Deck:Form {
  protected override void OnPaint(PaintEventArgs e){
   var g=e.Graphics;
   g.TranslateTransform(AutoScrollPosition.X,AutoScrollPosition.Y);
-  using(var brush=new SolidBrush(Navy))g.FillRectangle(brush,0,0,202,664);
-  g.DrawImage(art,new Rectangle(0,409,202,255),new Rectangle(new[]{690,440,200}[theme],0,713,900),GraphicsUnit.Pixel);
+  using(var brush=new SolidBrush(Navy))g.FillRectangle(brush,0,0,202,ClientSize.Height);
+  g.DrawImage(art,new Rectangle(0,Math.Max(420,ClientSize.Height-255),202,255),new Rectangle(new[]{690,440,200}[theme],0,713,900),GraphicsUnit.Pixel);
   for(int k=2;k>=0;k--)Box(g,new Rectangle(26-k*3,30+k*5,27,21),6,new[]{mint,C("#65ACBD"),C("#50708B")}[k],Navy);
   Txt(g,"FreshDeck",new Rectangle(63,19,135,31),22,Color.White,true);
   Txt(g,"by taithai.app",new Rectangle(64,47,128,21),13,C("#D2DFEC"));
-  Txt(g,"1.4   /   PREVIEW",new Rectangle(21,620,160,25),12,Color.White,true);
+  Txt(g,typeof(Deck).Assembly.GetName().Version.ToString(2)+"   /   PREVIEW",new Rectangle(21,ClientSize.Height-40,160,25),12,Color.White,true);
   string[] names=th?new[]{"เลือกแอป","ตรวจรายการ","ติดตั้ง"}:new[]{"Choose","Review","Install"};
   for(int i=0;i<3;i++){
    int x=232+i*161;var color=i<=stage?Accent:muted;
@@ -155,23 +158,45 @@ class Deck:Form {
    Txt(g,names[i],new Rectangle(x+33,20,100,35),14,color,true);
    if(i<2)g.DrawLine(Pens.LightSteelBlue,x+122,38,x+145,38);
   }
-  string title=stage==0?T("Choose your apps","เลือกแอปที่ต้องการ"):stage==1?T("Review your list","ตรวจรายการก่อนติดตั้ง"):busy?T("Installing apps","กำลังติดตั้งแอป"):T("Installation results","ผลการติดตั้ง");
+  string title=stage==0?T("Discover apps","สำรวจแอป"):stage==1?T("Review your list","ตรวจรายการก่อนติดตั้ง"):busy?T("Installing apps","กำลังติดตั้งแอป"):T("Installation results","ผลการติดตั้ง");
   Txt(g,title,new Rectangle(231,64,790,50),32,Navy,true);
-  string note=stage==0?T("Add a starter pack or pick apps below. You can change your list before installing.","เพิ่มทั้งชุดหรือเลือกทีละแอปด้านล่าง คุณแก้ไขรายการได้ก่อนติดตั้ง"):stage==1?T("Remove any apps you don’t want. Already installed apps will be skipped.","กดเอาออกถ้าไม่ต้องการติดตั้ง แอปที่มีอยู่แล้วจะถูกข้าม"):busy?T("Windows may ask for permission. Keep FreshDeck open.","Windows อาจขอสิทธิ์ระหว่างติดตั้ง กรุณาเปิด FreshDeck ไว้"):T("Select a failed app for details and a link to the publisher.","กดแอปที่ไม่สำเร็จเพื่อดูรายละเอียดและเปิดเว็บผู้พัฒนา");
-  Txt(g,note,new Rectangle(232,111,785,29),16,muted);
-  if(stage==0)Txt(g,T("All apps   ·   12","แอปทั้งหมด   ·   12"),new Rectangle(232,227,510,36),17,Navy,true);
-  else if(stage==2){
-   Box(g,new Rectangle(232,162,780,8),4,C("#DCE4EC"),C("#DCE4EC"));
-   if(done>0)Box(g,new Rectangle(232,162,780*done/queue.Length,8),4,Accent,Accent);
+  string note=stage==0?T("Choose a pack or add individual apps. Review before installing.","เพิ่มทั้งชุดหรือเลือกทีละแอป แล้วตรวจรายการก่อนติดตั้ง"):stage==1?T("Remove unwanted apps. Existing apps will not be upgraded.","เอาแอปที่ไม่ต้องการออกได้ แอปที่มีอยู่แล้วจะไม่ถูกอัปเดต"):busy?T("Windows may ask for permission. Keep FreshDeck open.","Windows อาจขอสิทธิ์ระหว่างติดตั้ง กรุณาเปิด FreshDeck ไว้"):T("Select a failed app for details and a link to the publisher.","กดแอปที่ไม่สำเร็จเพื่อดูรายละเอียดและเปิดเว็บผู้พัฒนา");
+  int W=ClientSize.Width,H=ClientSize.Height;
+  if(stage==2&&busy&&current>=0)note=apps[current][0]+"  ·  "+(done+1)+" / "+queue.Length+"    "+watch.Elapsed.ToString(@"mm:ss")+T("   Check for Windows prompts","   ตรวจคำขอสิทธิ์จาก Windows");
+  if(stage==2&&!busy)note=T("Installed ","ติดตั้งแล้ว ")+success+T("    Skipped ","    ข้าม ")+skipped+T("    Failed ","    ไม่สำเร็จ ")+queue.Count(i=>errors[i]!=null)+T("    Pending ","    รอทำต่อ ")+(queue.Length-done);
+  Txt(g,note,new Rectangle(232,111,W-254,29),15,muted);
+  if(stage==2){
+   Box(g,new Rectangle(232,149,W-262,8),4,C("#DCE4EC"),C("#DCE4EC"));
+   if(done>0)Box(g,new Rectangle(232,149,(W-262)*done/queue.Length,8),4,Accent,Accent);
   }
-  g.DrawLine(Pens.LightGray,232,582,1012,582);
+  g.DrawLine(Pens.LightGray,232,H-77,W-26,H-77);
   int count=selected.Count(v=>v);
-  string summary=stage==2?done+" / "+queue.Length+T(" processed"," รายการที่ตรวจแล้ว"):count==0?T("Select at least one app","เลือกอย่างน้อย 1 แอป"):count+T(count==1?" app selected":" apps selected"," แอปที่เลือก");
-  Txt(g,summary,new Rectangle(232,594,343,46),17,Navy,true);
+  string summary=stage==2?done+" / "+queue.Length:count==0?T("Select an app","เลือกอย่างน้อย 1 แอป"):T("Selected  ","เลือกแล้ว  ")+count;
+  Txt(g,summary,new Rectangle(232,H-62,W-622,46),16,Navy,true);
+ }
+ Panel shelf;
+ TextBox search;
+ string query="";
+ int current=-1,success,skipped;
+ Stopwatch watch=new Stopwatch();
+ Timer clock=new Timer{Interval=1000};
+ bool building;
+ protected override void OnResize(EventArgs e){
+  base.OnResize(e);
+  if(!building&&shelf!=null&&!shelf.IsDisposed&&WindowState!=FormWindowState.Minimized){Arrange();Invalidate();}
+ }
+ protected override bool ProcessCmdKey(ref Message m,Keys k){
+  if(stage==0&&search!=null){
+   if(k==(Keys.Control|Keys.F)){search.Focus();search.SelectAll();return true;}
+   if(k==Keys.Escape&&query.Length>0){search.Clear();return true;}
+  }
+  return base.ProcessCmdKey(ref m,k);
  }
  Deck(){
-  Text="FreshDeck by taithai.app";DoubleBuffered=true;AutoScaleMode=AutoScaleMode.None;AutoScroll=true;BackColor=paper;
-  ClientSize=new Size(1044,664);StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
+  Text="FreshDeck by taithai.app";DoubleBuffered=true;AutoScaleMode=AutoScaleMode.None;AutoScroll=false;BackColor=paper;ResizeRedraw=true;
+  MinimumSize=new Size(810,530);var area=Screen.PrimaryScreen.WorkingArea;ClientSize=new Size(Math.Min(1190,area.Width-40),Math.Min(780,area.Height-60));StartPosition=FormStartPosition.CenterScreen;
+  clock.Tick+=(s,e)=>Invalidate(new Rectangle(220,110,Width-220,32));
+  Disposed+=(s,e)=>clock.Dispose();
   int.TryParse(File.Exists(pref+"/theme")?File.ReadAllText(pref+"/theme"):"0",out theme);if(theme<0||theme>2)theme=0;
   auto.Checked=(string)Registry.GetValue(@"HKEY_CURRENT_USER\"+run,"taithaiFreshDeck",null)=="\""+exe+"\" --update";
   FormClosing+=(s,e)=>{if(busy){stop=true;e.Cancel=true;MessageBox.Show(T("Closing is available after the current app finishes.","ปิดได้เมื่อแอปปัจจุบันติดตั้งเสร็จ ระบบจะหยุดคิวให้"));}};
@@ -189,7 +214,7 @@ class Deck:Form {
   Invalidate(true);
  }
  void Translate(){
-  SuspendLayout();AutoScrollPosition=Point.Empty;
+  building=true;SuspendLayout();
   while(Controls.Count>0)Controls[0].Dispose();
   if(art!=null)art.Dispose();art=Scene(theme,1600);
   Btn(12,110,178,T("App library","คลังแอป"),()=>{stage=0;Translate();},false,"\uE71D");
@@ -200,62 +225,105 @@ class Deck:Form {
   auto.Text=T("Update at sign-in","อัปเดตเมื่อเข้าสู่ระบบ");
   Btn(12,373,178,T("Help","ช่วยเหลือ"),HelpMenu,false,"\uE897");
   lang=Btn(906,14,110,T("ไทย","English"),()=>{th=!th;if(!demo){Directory.CreateDirectory(pref);File.WriteAllText(pref+"/th",th?"th":"en");}Translate();});
+  shelf=new Panel{AutoScroll=true,BackColor=paper};Controls.Add(shelf);
   if(stage==0){
-   for(int i=0;i<4;i++)Pack(i);
-   for(int i=0;i<12;i++)AppCard(i,i);
-  }else{
-   int pos=0;foreach(int i in stage==1?Enumerable.Range(0,12).Where(i=>selected[i]).ToArray():queue)AppCard(i,pos++);
-   if(stage==1){
-    agree=new CheckBox{Text=T("I accept the WinGet source and selected apps’ license terms.","ฉันยอมรับเงื่อนไขของแหล่งดาวน์โหลด WinGet และแอปที่เลือก"),Font=new Font("Segoe UI",10),ForeColor=Navy,Bounds=new Rectangle(234,507,600,48)};
-    Controls.Add(agree);agree.CheckedChanged+=(s,e)=>Count();
-    Btn(839,508,173,T("License details","ดูเงื่อนไข"),Terms);
-   }
+   search=new TextBox{Font=new Font("Segoe UI",13),Text=query,AccessibleName=T("Search apps","ค้นหาแอป")};
+   Controls.Add(search);
+   search.TextChanged+=(s,e)=>{query=search.Text;Populate();};
+   Controls.Add(new Label{Name="find",Text=T("Search • Ctrl+F","ค้นหา • Ctrl+F"),ForeColor=muted,AutoSize=true,Font=new Font("Segoe UI",9)});
+   Btn(700,65,57,"×",()=>{search.Clear();search.Focus();}).Name="clear";
+  }else if(stage==1){
+   agree=new CheckBox{Text=T("I accept the WinGet source and selected apps’ license terms.","ฉันยอมรับเงื่อนไขของแหล่งดาวน์โหลด WinGet และแอปที่เลือก"),Font=new Font("Segoe UI",10),ForeColor=Navy};
+   Controls.Add(agree);agree.CheckedChanged+=(s,e)=>Count();
+   Btn(839,508,142,T("License details","ดูเงื่อนไข"),Terms).Name="terms";
   }
   if(stage<2){
-   back=Btn(576,594,190,stage==0?T("Clear selection","ล้างรายการ"):T("Back","ย้อนกลับ"),()=>{if(stage==0)Array.Clear(selected,0,12);stage=0;Translate();});
-   install=Btn(775,594,237,"",()=>{if(stage==0){stage=1;Translate();}else Install();},true);
+   back=Btn(576,594,140,stage==0?T("Clear list","ล้างรายการ"):T("Back","ย้อนกลับ"),()=>{if(stage==0)Array.Clear(selected,0,selected.Length);stage=0;Translate();});
+   install=Btn(775,594,212,"",()=>{if(stage==0){stage=1;Translate();}else Install();},true);
   }else if(busy){
-   foreach(Control c in Controls)c.Enabled=false;
-   back=Btn(745,594,267,T("Stop after current app","หยุดหลังจบแอปนี้"),()=>{stop=true;back.Text=T("Stopping after this app","จะหยุดหลังจบแอปนี้");back.Enabled=false;},true);
+   foreach(Control c in Controls)if(c!=shelf)c.Enabled=false;
+   back=Btn(745,594,255,T("Stop after this app","หยุดหลังแอปนี้"),()=>{stop=true;back.Text=T("Stopping after this app","จะหยุดหลังจบแอปนี้");back.Enabled=false;},true);
   }else{
-   if(selected.Any(v=>v))Btn(560,594,190,T("Review remaining","ตรวจแอปที่เหลือ"),()=>{stage=1;Translate();});
-   Btn(775,594,237,T("Done","เสร็จสิ้น"),()=>{stage=0;Translate();},true);
+   if(selected.Any(v=>v))Btn(560,594,203,queue.Length==done?T("Review failed apps","ตรวจแอปที่ไม่สำเร็จ"):T("Review remaining","ตรวจแอปที่เหลือ"),()=>{stage=1;Translate();});
+   Btn(775,594,140,T("Done","เสร็จสิ้น"),()=>{stage=0;Translate();},true);
   }
-  Count();ResumeLayout();Refresh();
+  foreach(Control c in Controls)if(c.Top==594)c.Name=c.Left==775?"next":"prev";
+  building=false;Arrange();Count();ResumeLayout();Refresh();
  }
  CheckBox agree;
- void Pack(int i){
-  string name=(th?new[]{"พื้นฐาน","เรียนและงาน","เล่นเกม","เขียนโค้ด"}:new[]{"Essentials","Study & work","Gaming","Developer"})[i];
-  string names=new[]{"Firefox, 7-Zip, VLC","LibreOffice, PowerToys","Steam, Discord","VS Code, Git"}[i];
-  Make(232+i*198,154,188,68,name+" "+names,()=>{foreach(int j in sets[i])selected[j]=true;Count();},(g,h)=>{
-   bool full=sets[i].All(j=>selected[j]);
-   var tint=C(new[]{"#D5F1E8","#E4E5FF","#FCE5D7","#D8EBFC"}[i]);
-   Box(g,new Rectangle(1,1,185,65),13,tint,full||h?Accent:tint);
-   Txt(g,name,new Rectangle(13,6,144,28),16,Navy,true);
-   Txt(g,full?"✓":"+",new Rectangle(155,5,25,27),20,Accent,true,true);
-   Txt(g,names,new Rectangle(13,32,166,27),13,slate);
-  });
+ void Arrange(){
+  int w=ClientSize.Width,h=ClientSize.Height;
+  lang.Left=w-138;
+  if(stage==0){
+   int sw=Math.Min(330,w-610);
+   search.Bounds=new Rectangle(w-sw-95,78,sw,31);
+   Controls["find"].Location=new Point(search.Left-2,56);
+   Controls["clear"].Location=new Point(w-84,68);
+  }
+  if(stage==1){
+   agree.Bounds=new Rectangle(232,h-138,w-410,57);
+   Controls["terms"].Location=new Point(w-170,h-132);
+  }
+  var next=Controls["next"];var prev=Controls["prev"];
+  if(next!=null)next.Location=new Point(w-28-next.Width,h-62);
+  if(prev!=null)prev.Location=new Point((next==null?w-28:next.Left-10)-prev.Width,h-62);
+  int top=stage==2?171:148;
+  shelf.Bounds=new Rectangle(230,top,w-245,h-top-(stage==1?143:83));
+  Populate();
  }
- void AppCard(int i,int pos){
-  Card card=null;int y=stage==0?267:184;
-  card=Make(232+pos%3*264,y+pos/3*77,253,68,apps[i][0],()=>{
-   if(stage==2){if(errors[i]!=null)Details(i);return;}
+ bool Match(int i){
+  string[] alias={"ไฟร์ฟอกซ์ เว็บ web","โครม เว็บ web","แตกไฟล์ zip งาน work","หนัง วิดีโอ media","ดิสคอร์ด เกม games","ฟังเพลง media","สตีม แชต chat","สตรีม creator","ออฟฟิศ พิมพ์งาน work","windows tools","เขียนโปรแกรม coding","โค้ด coding"};
+  return (String.Join(" ",apps[i])+" "+alias[i]).IndexOf(query.Trim(),StringComparison.OrdinalIgnoreCase)>=0;
+ }
+ void Populate(){
+  shelf.SuspendLayout();shelf.AutoScrollPosition=Point.Empty;
+  while(shelf.Controls.Count>0)shelf.Controls[0].Dispose();
+  int width=shelf.Width-20,cols=Math.Min(3,Math.Max(1,width/276)),y=0;
+  int step=width/cols;
+  if(stage==0&&query.Trim()==""){
+   for(int i=0;i<sets.Length;i++)Pack(i,i%cols*step,i/cols*84,step-10);
+   y=((sets.Length+cols-1)/cols)*84+6;
+  }
+  int[] items=stage==2?queue:Enumerable.Range(0,apps.Length).Where(i=>stage==0?Match(i):selected[i]).ToArray();
+  if(stage==0){
+   string title=items.Length==0?T("No matches. Try another name or press Esc.","ไม่พบแอป ลองคำอื่นหรือกด Esc"): (query.Trim()==""?T("All apps","แอปทั้งหมด"):T("Results","ผลการค้นหา"))+"   ·   "+items.Length;
+   shelf.Controls.Add(new Label{Text=title,Bounds=new Rectangle(0,y,width,35),Font=new Font("Segoe UI",12,FontStyle.Bold),ForeColor=Navy});
+   y+=38;
+  }
+  for(int p=0;p<items.Length;p++)AppCard(items[p],p%cols*step,y+p/cols*89,step-10);
+  shelf.ResumeLayout(true);
+ }
+ void Pack(int i,int x,int y,int w){
+  string name=(th?new[]{"เริ่มต้นกับคอมใหม่","เรียนและงาน","เล่นเกม","เขียนโค้ด","สร้างคอนเทนต์"}:new[]{"New PC","Study & work","Gaming","Developer","Creator"})[i];
+  string names=String.Join(" · ",sets[i].Select(j=>apps[j][0].Replace(" Studio","")));
+  var b=Make(x,y,w,76,name+" "+names,()=>Pick(sets[i]),(g,h)=>{
+   int n=sets[i].Count(j=>!selected[j]);
+   var tint=C(new[]{"#FFBC9C","#E9E6FF","#DDF3EC","#DAEAFD","#FFE4EC"}[i]);
+   Box(g,new Rectangle(1,1,w-3,73),16,tint,n==0||h?Accent:tint);
+   Txt(g,name,new Rectangle(15,7,w-88,30),17,Navy,true);
+   Txt(g,n==0?"✓":"+ "+n,new Rectangle(w-68,7,54,30),16,Navy,true,true);
+   Txt(g,names,new Rectangle(15,37,w-24,29),13,slate);
+  });b.BackColor=paper;shelf.Controls.Add(b);
+ }
+ void AppCard(int i,int x,int y,int w){
+  Card card=Make(x,y,w,80,apps[i][0],()=>{
+   if(stage==2){if(!busy&&errors[i]!=null)Details(i);return;}
    selected[i]=!selected[i];if(stage==1)Translate();else Count();
   },(g,h)=>{
    bool on=stage==0&&selected[i];
-   Box(g,new Rectangle(1,1,250,65),12,on?C(new[]{"#E1F5EF","#FCEAF4","#EAF0FC"}[theme]):Color.White,on||h?Accent:C("#DBE2EA"));
-   g.DrawImage(logos[i],15,16,36,36);
-   Txt(g,apps[i][0],new Rectangle(63,8,150,26),16,Navy,true);
-   Txt(g,stage==2?states[i]:apps[i][th?3:2],new Rectangle(63,33,179,25),14,stage==2&&errors[i]!=null?Color.Firebrick:muted);
+   Box(g,new Rectangle(1,1,w-3,77),16,on?C("#E1F5EF"):Color.White,on||h?Accent:C("#DEE2E7"));
+   g.DrawImage(logos[i],15,18,44,44);
+   Txt(g,apps[i][0],new Rectangle(71,12,w-143,27),16,Navy,true);
+   Txt(g,stage==2?states[i]:apps[i][th?3:2],new Rectangle(71,39,w-79,26),14,stage==2&&errors[i]!=null?Color.Firebrick:muted);
    if(stage==0){
-    Box(g,new Rectangle(216,23,21,21),6,on?Accent:Color.White,on?Accent:C("#9CAABE"));
-    if(on)Txt(g,"✓",new Rectangle(215,22,23,22),16,Color.White,true,true);
-   }else Txt(g,stage==1?"×":errors[i]!=null?"↗":"",new Rectangle(214,9,26,25),20,Accent,true,true);
+    Box(g,new Rectangle(w-79,12,67,27),13,on?Accent:C("#EFF2F5"),on?Accent:C("#EFF2F5"));
+    Txt(g,on?T("✓ Added","✓ เลือก"):T("+ Add","+ เพิ่ม"),new Rectangle(w-79,12,67,27),13,on?Color.White:Accent,true,true);
+   }else Txt(g,stage==1?"×":errors[i]!=null?"↗":"",new Rectangle(w-44,8,30,30),20,Accent,true,true);
   });
+  card.BackColor=paper;shelf.Controls.Add(card);
   if(stage==0)card.AccessibleDescription=apps[i][th?3:2];if(stage==1)card.AccessibleName=T("Remove ","เอาออก ")+apps[i][0];
   if(stage==2&&errors[i]==null)card.Cursor=Cursors.Default;
  }
-
  void HelpMenu(){
   var m=new ContextMenuStrip();
   m.Items.Add(T("Check WinGet","ตรวจ WinGet"),null,async(s,e)=>{
@@ -275,7 +343,7 @@ class Deck:Form {
   var m=new ContextMenuStrip();
   m.Items.Add("WinGet",null,(s,e)=>Process.Start("https://github.com/microsoft/winget-cli/tree/master/doc"));
   for(int j=0;j<12;j++){int i=j;if(selected[i])m.Items.Add(apps[i][0],null,(s,e)=>Process.Start(sites[i]));}
-  m.Show(this,826,478);
+  m.Show(Controls["terms"],0,0);
  }
  static Tuple<int,string> Run(string args){
   var info=new ProcessStartInfo(wing,args){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Environment.SystemDirectory,
@@ -283,7 +351,7 @@ class Deck:Form {
   using(var p=Process.Start(info)){
    p.StandardInput.Close();
    var output=p.StandardOutput.ReadToEndAsync();var error=p.StandardError.ReadToEndAsync();
-   p.WaitForExit();
+   if(!p.WaitForExit(args=="--version"?10000:900000)||!Task.WaitAll(new Task[]{output,error},3000))throw new TimeoutException();
    string msg=Regex.Replace(output.Result+"\n"+error.Result,@"\s+"," ").Trim();
    return Tuple.Create(p.ExitCode,msg.Substring(Math.Max(0,msg.Length-380)));
   }
@@ -297,23 +365,39 @@ class Deck:Form {
  }
  async void Install(){
   if(busy||!agree.Checked||!selected.Any(v=>v))return;
-  busy=true;stop=false;stage=2;done=0;
+  busy=true;stop=false;
+  foreach(Control c in Controls)c.Enabled=false;
+  install.Text=T("Checking WinGet…","กำลังตรวจ WinGet…");
+  try{
+   var probe=await Task.Run(()=>Run("--version"));
+   if(probe.Item1!=0)throw new IOException();
+  }catch{
+   busy=false;Translate();
+   if(MessageBox.Show(T("WinGet is unavailable. Update App Installer in Microsoft Store?","WinGet ยังไม่พร้อม เปิด Microsoft Store เพื่ออัปเดต App Installer หรือไม่"),"FreshDeck",MessageBoxButtons.YesNo)==DialogResult.Yes)Process.Start(store);
+   return;
+  }
+  if(stop){busy=false;Translate();return;}
+  stage=2;done=success=skipped=0;
   queue=Enumerable.Range(0,12).Where(i=>selected[i]).ToArray();
   foreach(int i in queue){states[i]=T("Waiting","รอคิว");errors[i]=null;}
   Translate();
   bool missing=false;
   foreach(int i in queue){
    if(stop){states[i]=T("Stopped","หยุดแล้ว");continue;}
-   states[i]=T("Installing…","กำลังติดตั้ง…");Refresh();
+   current=i;watch.Restart();clock.Start();shelf.ScrollControlIntoView(shelf.Controls[done]);states[i]=T("Installing…","กำลังติดตั้ง…");Refresh();
    try{
     var result=await Task.Run(()=>Package(apps[i][1]));
     uint code=unchecked((uint)result.Item1);
-    if(code==0||code==0x8a150061||code==0x8a15002b){
-     selected[i]=false;states[i]=code==0?T("Installed","ติดตั้งแล้ว"):T("No changes needed","ไม่มีการเปลี่ยนแปลง");
+    if(code==0||code==0x8a150061||code==0x8a15002b||code==0x8a150109){
+     selected[i]=false;
+     if(code==0||code==0x8a150109)success++;else skipped++;
+     states[i]=code==0?T("Installed","ติดตั้งแล้ว"):code==0x8a150109?T("Restart required","ต้องรีสตาร์ต"):T("Skipped · No changes","ข้าม · ไม่มีการเปลี่ยนแปลง");
     }else errors[i]="WinGet 0x"+code.ToString("X8")+"\n"+result.Item2;
-   }catch(Exception e){missing=true;errors[i]="WinGet · "+e.Message;}
+   }catch(TimeoutException){
+    stop=true;errors[i]=T("Timed out. Setup may still be running. Check Installed apps before retrying.","หมดเวลารอ ตัวติดตั้งอาจยังทำงานอยู่ ตรวจแอปที่ติดตั้งก่อนลองใหม่");
+   }catch(Exception e){stop=true;missing=true;errors[i]="WinGet · "+e.Message;}
    if(errors[i]!=null)states[i]=T("Failed · View options","ไม่สำเร็จ · ดูทางเลือก");
-   done++;Refresh();
+   clock.Stop();current=-1;done++;Refresh();
   }
   busy=false;Translate();
   if(missing&&MessageBox.Show(T("Cannot start WinGet. Open App Installer in Microsoft Store?","เปิด WinGet ไม่ได้ เปิด App Installer ใน Microsoft Store หรือไม่"),"FreshDeck",MessageBoxButtons.YesNo)==DialogResult.Yes)Process.Start(store);
@@ -332,9 +416,12 @@ class Deck:Form {
  }
  void Tour(){
   demo=true;th=false;ChangeTheme(0);Show();Frame(0);Pick(sets[0]);Frame(1);lang.PerformClick();Frame(2);install.PerformClick();Frame(3);
-  if(stage!=1||install.Enabled)throw new Exception();
+  if(stage!=1||install.Enabled||selected.Count(v=>v)!=4)throw new Exception();
   agree.Checked=true;if(!install.Enabled)throw new Exception();
-  Frame(4);back.PerformClick();ChangeTheme(1);Frame(5);ChangeTheme(2);Frame(6);Close();
+  Frame(4);back.PerformClick();
+  search.Text="ไฟร์ฟอกซ์";if(shelf.Controls.Count!=2||!Match(0))throw new Exception();
+  search.Text="VLC";if(!Match(3)||selected.Count(v=>v)!=4)throw new Exception();
+  ClientSize=new Size(870,540);Frame(7);search.Clear();ClientSize=new Size(1190,780);ChangeTheme(1);Frame(5);ChangeTheme(2);Frame(6);Close();
  }
 
 static Image[] LoadIcons(){

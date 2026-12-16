@@ -1,7 +1,8 @@
 [Setup]
 AppId=Taithai.FreshDeck
 AppName=FreshDeck
-AppVersion=1.4
+AppVersion=1.5
+AppMutex=Local\taithaiFreshDeck
 AppPublisher=taithai.app
 AppPublisherURL=https://taithai.app/freshdeck/
 DefaultDirName={localappdata}\Programs\FreshDeck
@@ -13,7 +14,7 @@ OutputBaseFilename=FreshDeckSetup
 UninstallDisplayIcon={app}\FreshDeck.exe
 Compression=lzma2
 [Files]
-Source: "release\FreshDeck.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "release\FreshDeck.exe"; DestDir: "{app}"
 [Icons]
 Name: "{userprograms}\FreshDeck"; Filename: "{app}\FreshDeck.exe"
 [Run]

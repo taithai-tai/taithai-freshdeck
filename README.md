@@ -8,12 +8,13 @@ Run **FreshDeckSetup.exe** for a per-user installation. Open FreshDeck from Star
 
 | Kit | Included apps |
 | --- | --- |
-| Essentials | Firefox, 7-Zip, VLC |
-| Study / Work | LibreOffice, PowerToys |
-| Gaming | Steam, Discord |
-| Developer | VS Code, Git |
+| Essentials | Firefox, 7-Zip, VLC, LibreOffice |
+| Study / Work | LibreOffice, 7-Zip, Chrome |
+| Gaming | Steam, Discord, VLC |
+| Developer | VS Code, Git, 7-Zip |
+| Creator | OBS Studio, VLC, Spotify, Discord |
 
-Chrome and Spotify are also available. Kits add to your selection without duplicates. Review and remove items before installing. Click tiles to customize it. WinGet skips upgrades. Review installer prompts and licenses for each app. Third-party downloads require internet. Windows 10/11 with current App Installer and .NET Framework 4.8 recommended. This preview has no Authenticode certificate. If Windows blocks it, respect that policy.
+Press Ctrl+F to search in either language and Esc to clear. If a package takes longer than 15 minutes the queue stops waiting. Check Windows for a running installer before retrying. Kits add to your selection without duplicates. Review and remove items before installing. Click tiles to customize it. WinGet skips upgrades. Review installer prompts and licenses for each app. Third-party downloads require internet. Windows 10/11 with current App Installer and .NET Framework 4.8 recommended. This preview has no Authenticode certificate. If Windows blocks it, respect that policy.
 
 ![FreshDeck by taithai.app](preview/1.png)
 
